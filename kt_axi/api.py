@@ -4,11 +4,11 @@ import json
 import re
 from collections import Counter, deque
 
-from .blackhole import zones
+from .blackhole import compare_profiles, hotspots, zones
 from .ttmetal import ops
 from .ttlab import stages
 
-__all__ = ["ops", "results", "stages", "zones"]
+__all__ = ["compare_profiles", "hotspots", "ops", "results", "stages", "zones"]
 
 
 def results(db, *, run=None, part=None, failed=False, limit=8, fields=None,

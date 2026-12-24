@@ -66,3 +66,20 @@ The offline benchmark used the Qwen3.8-Flash-Next checkpoint tokenizer with toke
 For each of ten real verification logs, append 68 rows and request run, part, us, cycles, eq and failed. Compare all rows to date with just the newly appended rows. Start the cursor at start, limit it to 68, and reuse each returned cursor. The cursor rows matched the known-run lookup and the suffix of each full response. A second pass with a 31-row limit reconstructed the same 680 rows across 22 pages. Cursor fingerprints include ledger timestamps, so token totals vary slightly between ingests.
 
 Auto cursor polling saved 81.1% versus repeatedly returning history. It cost 2.3% more than selecting each new run by known ID. The cursor carries the continuation position even when a run spans pages. On the same profiler summaries, auto saved 18.5% versus compact JSON and 0.2% versus TOON. No accelerator was accessed for this replay.
+
+## v0.4.0 per-core hotspots and comparisons
+
+The release wheel ran offline against 56 archived Blackhole device exports. One header-only capture returned zero groups. The other 55 contained 39,796,066 events, 19,898,033 complete pairs and 362,460 device/processor/zone/coordinate groups across captures. For each group an independent pass over the timestamp fields accumulated end cycles minus start cycles and counted ends. We verified mean timings, ranks, peer counts, medians and ratios against those totals.
+
+Fifteen baseline/candidate pairs from eight experiment directories were matched by trial suffix. For each pair we checked both zone and per-core comparisons against the independent totals. The two modes aligned 1,856 and 92,032 groups respectively. This validates the comparison calculations. The trials do not establish statistical significance for a kernel change.
+
+Qwen3.8-Flash-Next token counts below cover the same eight highest-ranked rows and summary metadata in each format, including the final newline. The checkpoint tokenizer ran with tokenizers 0.22.2 and no added special tokens. Counts exclude requests, wrappers and tool descriptions.
+
+| Reports | Compact JSON | Default TOON | Auto | TOON savings vs JSON |
+|---|---:|---:|---:|---:|
+| 55 per-core hotspot reports | 33,712 | 25,934 | 27,575 | 23.1% |
+| 15 zone comparisons | 10,352 | 7,832 | 7,892 | 24.3% |
+| 15 per-core comparisons | 10,997 | 8,033 | 8,607 | 27.0% |
+| All 85 reports | 55,061 | 41,799 | 44,074 | 24.1% |
+
+Prefer default TOON for these Qwen queries. Auto selects by UTF-8 byte length, which saved 20.0% in tokens versus compact JSON on this workload.

@@ -43,6 +43,30 @@ The default directory is `.kt-axi`. Set `KT_AXI_HOME` or pass `kt --home DIR` fo
 
 The results command returns the latest eight matching measurements in log order. Use `--part` for prefix matching and `--limit` to change the count. TOON shows one match as a detail view. JSON always returns a count and results array. For Python access, call `kt_axi.api.results(Ledger(".kt-axi"), part="replay")` with Ledger from `kt_axi.ledger`. Acquire `with db.lock():` around direct library operations that share a ledger with writers.
 
+## Per-core hotspots and run comparisons in v0.4
+
+```sh
+kt --format auto tt-hotspots profile_log_device.csv --device 0 --risc BRISC --zone BRISC-KERNEL
+kt tt-compare baseline.csv candidate.csv --metric mean
+kt --json tt-compare baseline.csv candidate.csv --per-core --limit 20
+kt tt-compare baseline.csv candidate.csv --device 0 --core 2,3 --metric max
+```
+
+Both commands read raw Blackhole device CSVs. Choose mean time per call (default), max for the longest call, or total for accumulated inclusive work. Check call counts and compare the same workload. Device slots and core coordinates must refer to equivalent hardware across runs.
+
+Hotspots rank by descending time in microseconds for each device, processor, zone and X,Y coordinate. The ratio divides that time by the median across all observed cores in the same device, processor and zone, including the selected core. A ratio of 2 means twice the median. A zero median gives null. A group with one core has no independent peers. Inspect unmatched event counts before interpreting timings.
+
+Comparisons match by device, processor and zone. Add --per-core for coordinate matching or --core X,Y for one coordinate. Each file uses its own clock. Positive deltas mean the candidate took longer. Percentages use the baseline as denominator and are null for a zero baseline. Matched rows appear first by absolute time change, then added and removed rows with missing times and deltas set to null. The summary counts all groups before --limit. Empty selections, unmatched zone boundaries and disjoint selections raise errors. These descriptive comparisons do not test statistical significance. Use kt ab for paired experiments.
+
+```python
+from kt_axi.api import hotspots, compare_profiles
+
+with open("baseline.csv", newline="") as a:
+    print(hotspots(a, device=0, metric="mean", limit=8))
+with open("baseline.csv", newline="") as a, open("candidate.csv", newline="") as b:
+    print(compare_profiles(a, b, per_core=True, metric="total"))
+```
+
 ## Raw Blackhole profiles and incremental reads in v0.3
 
 ```sh
@@ -67,7 +91,7 @@ kt --format tsv results --part replay
 
 `--after` takes an existing run ID and excludes that run and everything before it in append order. An unknown ID is an error. Filters apply after the cursor. Counts cover every matching measurement before limiting, including one placeholder per empty run unless a stage filter excludes it. Group by part, run, eq or failed for the most frequent groups. A failed run can contribute multiple measurements. Check the count before advancing a cursor past a limited result. Python callers can pass `after`, `count_only` or `group_by` to `kt_axi.api.results`.
 
-For results, tt-ops, tt-zones and tt-stages, `--format auto` picks the shorter UTF-8 representation of TOON and tabular text. Byte length approximates token cost. The `tsv` mode keeps scalar metadata and table labels on separate lines, then emits a tab-separated header and rows with the same scalar escaping as TOON. Strings with tabs or newlines use JSON escapes. Use `--json` for a stable machine interface. Other commands retain TOON by default.
+For results, tt-ops, tt-zones, tt-hotspots, tt-compare and tt-stages, `--format auto` picks the shorter UTF-8 representation of TOON and tabular text. Byte length approximates token cost. The `tsv` mode keeps scalar metadata and table labels on separate lines, then emits a tab-separated header and rows with the same scalar escaping as TOON. Strings with tabs or newlines use JSON escapes. Use `--json` for a stable machine interface. Other commands retain TOON by default.
 
 ## Inspect Tenstorrent profiles offline
 

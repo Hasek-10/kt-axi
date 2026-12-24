@@ -10,7 +10,7 @@ import sys
 from .ledger import Ledger
 from .logs import digest
 from .ttmetal import METRICS
-from .api import ops, results, stages, zones
+from .api import compare_profiles, hotspots, ops, results, stages, zones
 from .output import compact, render, summary
 
 
@@ -27,7 +27,7 @@ def parser():
     output = cli.add_mutually_exclusive_group()
     output.add_argument("--json", action="store_true", help="emit structured JSON instead of TOON")
     output.add_argument("--format", choices=("toon", "auto", "tsv"), default="toon",
-                        help="table output for results, tt-ops, tt-zones and tt-stages")
+                        help="table output for results, tt-ops, tt-zones, tt-hotspots, tt-compare and tt-stages")
     cli.add_argument("--home", default=os.getenv("KT_AXI_HOME", ".kt-axi"), help="local ledger and queue directory")
     commands = cli.add_subparsers(dest="action")
     log = commands.add_parser("log", help="summarize a log or standard input")
@@ -44,12 +44,21 @@ def parser():
     lab.add_argument("--stage", default="total")
     stages = commands.add_parser("tt-stages", help="inspect all stages of a checked tt-lab log")
     stages.add_argument("path", type=Path)
-    zones = commands.add_parser("tt-zones", help="rank raw Blackhole profile_log_device.csv zones")
-    zones.add_argument("path", type=Path)
-    zones.add_argument("--device")
-    zones.add_argument("--risc", help="exact processor name, e.g. BRISC")
-    zones.add_argument("--zone", help="zone name prefix")
-    zones.add_argument("--limit", type=int, default=8)
+    for name, help_text in (("tt-zones", "rank raw Blackhole profile_log_device.csv zones"),
+                            ("tt-hotspots", "rank per-core zone timings against peer medians"),
+                            ("tt-compare", "compare two raw profiles, baseline first")):
+        profile = commands.add_parser(name, help=help_text)
+        profile.add_argument("path", type=Path)
+        profile.add_argument("--device")
+        profile.add_argument("--risc", help="exact processor name, e.g. BRISC")
+        profile.add_argument("--zone", help="zone name prefix")
+        profile.add_argument("--limit", type=int, default=8)
+        if name != "tt-zones":
+            profile.add_argument("--metric", choices=("mean", "max", "total"), default="mean")
+        if name == "tt-compare":
+            profile.add_argument("candidate", type=Path)
+            profile.add_argument("--per-core", action="store_true", help="also match X,Y coordinates")
+            profile.add_argument("--core", help="select one X,Y coordinate on matching devices")
     ops = commands.add_parser("tt-ops", help="rank TT-Metal ops_perf_results CSV timings by device")
     ops.add_argument("path", type=Path)
     ops.add_argument("--device")
@@ -91,8 +100,15 @@ def execute(args):
             return digest(sys.stdin, args.grep, args.limit)
         with args.path.open(errors="replace") as stream:
             return digest(stream, args.grep, args.limit)
-    if args.action in ("tt-ops", "tt-stages", "tt-zones"):
+    if args.action in ("tt-ops", "tt-stages", "tt-zones", "tt-hotspots", "tt-compare"):
         with args.path.open(encoding="utf-8-sig", newline="") as stream:
+            if args.action in ("tt-hotspots", "tt-compare"):
+                options = dict(device=args.device, risc=args.risc, zone=args.zone,
+                               metric=args.metric, limit=args.limit)
+                if args.action == "tt-hotspots":
+                    return hotspots(stream, **options)
+                with args.candidate.open(encoding="utf-8-sig", newline="") as candidate:
+                    return compare_profiles(stream, candidate, core=args.core, per_core=args.per_core, **options)
             if args.action == "tt-zones":
                 return zones(stream, device=args.device, risc=args.risc, zone=args.zone, limit=args.limit)
             if args.action == "tt-stages":
@@ -138,7 +154,7 @@ def main():
         code = 2
     if as_json:
         print(json.dumps(result, separators=(",", ":"), allow_nan=False))
-    elif code == 0 and args.action in ("results", "tt-ops", "tt-stages", "tt-zones"):
+    elif code == 0 and args.action in ("results", "tt-ops", "tt-stages", "tt-zones", "tt-hotspots", "tt-compare"):
         print(compact(result, args.format))
     else:
         print(render(summary(result)))
