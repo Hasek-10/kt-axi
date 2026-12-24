@@ -49,3 +49,20 @@ The first call uses five generated fixtures. The second uses your own successful
 ## Adaptive tables in v0.2
 
 Running the harness without arguments generates five synthetic logs. Using o200k_base, the single, verification and full queries averaged 22, 576 and 763 tokens with auto versus 22, 630 and 834 with default TOON. The sum fell from 1,486 to 1,361 (8.4%). The harness checks the selected values against awk. These synthetic measurements are separate from the accelerator logs above. Automatic selection uses byte length and cannot guarantee savings for every tokenizer.
+
+## v0.3.0 on Blackhole with Qwen
+
+The release wheel streamed 56 archived Blackhole profile_log_device.csv files (6,478,472,220 bytes). One file contained only the two header lines and returned no events. The other 55 yielded 39,796,066 events and 19,898,033 pairs, zero unmatched starts or ends and no ignored events. For each file we independently counted starts and ends and compared the sum of end timestamps minus the sum of start timestamps to the total paired cycles. This checks aggregate accounting. Unit tests cover individual pair identities and nesting.
+
+The offline benchmark used the Qwen3.8-Flash-Next checkpoint tokenizer with tokenizers 0.22.2, no added special tokens and a trailing newline. These are response totals. They exclude requests, tool schemas and chat wrappers.
+
+| Workload | Compact JSON | TOON | Auto |
+|---|---:|---:|---:|
+| Top eight zones per nonempty capture, 55 reports | 29,400 | 24,010 | 23,964 |
+| Ten cumulative full ledger reads | 131,581 | 77,445 | 70,880 |
+| Ten reads by known run ID | 24,007 | 14,277 | 13,067 |
+| Ten cursor reads including continuation metadata | 24,294 | 14,584 | 13,374 |
+
+For each of ten real verification logs, append 68 rows and request run, part, us, cycles, eq and failed. Compare all rows to date with just the newly appended rows. Start the cursor at start, limit it to 68, and reuse each returned cursor. The cursor rows matched the known-run lookup and the suffix of each full response. A second pass with a 31-row limit reconstructed the same 680 rows across 22 pages. Cursor fingerprints include ledger timestamps, so token totals vary slightly between ingests.
+
+Auto cursor polling saved 81.1% versus repeatedly returning history. It cost 2.3% more than selecting each new run by known ID. The cursor carries the continuation position even when a run spans pages. On the same profiler summaries, auto saved 18.5% versus compact JSON and 0.2% versus TOON. No accelerator was accessed for this replay.

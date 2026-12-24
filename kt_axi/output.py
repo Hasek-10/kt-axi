@@ -28,7 +28,7 @@ def render(result):
 
 
 def summary(result):
-    if result.get("count") == 1 and "results" in result:
+    if result.get("count") == 1 and "results" in result and "cursor" not in result:
         return result["results"][0]
     if "selected" in result:
         return {**result, "selected": [dict(line=n, text=s) for n, s in result["selected"]]}

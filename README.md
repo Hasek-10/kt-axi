@@ -43,6 +43,19 @@ The default directory is `.kt-axi`. Set `KT_AXI_HOME` or pass `kt --home DIR` fo
 
 The results command returns the latest eight matching measurements in log order. Use `--part` for prefix matching and `--limit` to change the count. TOON shows one match as a detail view. JSON always returns a count and results array. For Python access, call `kt_axi.api.results(Ledger(".kt-axi"), part="replay")` with Ledger from `kt_axi.ledger`. Acquire `with db.lock():` around direct library operations that share a ledger with writers.
 
+## Raw Blackhole profiles and incremental reads in v0.3
+
+```sh
+kt tt-zones profile_log_device.csv --limit 12
+kt --format auto tt-zones profile_log_device.csv --device 0 --risc BRISC --zone BRISC-KERNEL
+kt --json results --cursor start --limit 32 --fields run,part,us
+kt --json results --cursor tail
+```
+
+Use `kt_axi.api.zones(stream, device=None, risc=None, zone=None, limit=8)` with a UTF-8 CSV opened with newline="". The reader streams the Blackhole device export, pairs ZONE_START and ZONE_END in file order by slot, core, processor, timer, host run, trace, replay counter and zone name, and uses a stack for nesting. It ranks device/processor/zone groups by summed inclusive cycles and converts mean and maximum to microseconds using the capture frequency. Concurrent cores and nested zones overlap. These totals measure accumulated work, not elapsed inference time. Calls count individual paired events. The report counts ignored event types and unmatched starts and ends separately after filters. Check those counts before trusting incomplete captures. Reversed durations and malformed records fail. Memory scales with open zones and distinct groups.
+
+For forward pagination use `results(db, cursor="start", limit=32)` or the CLI above. To watch future appends only, initialize with `tail`. Save each response's cursor after processing it successfully and pass it back as `--cursor VALUE`, including after an empty poll. Keep run, part and failed filters fixed. Each page reports its own count and whether more matches are already available. Keep polling while more is true. Pages can end inside a run. The cursor seeks directly to the last ledger line and checks its fingerprint and filters. Use it only with the same append-only ledger. Restart from start if the ledger is rewritten. Empty ledgers return start. Requested fields absent on a page are null so sparse data stays readable. Cursor mode excludes --after, --count and --group-by. Without a cursor the existing newest-results behavior is unchanged.
+
 ## Smaller queries in v0.2
 
 ```sh
@@ -54,7 +67,7 @@ kt --format tsv results --part replay
 
 `--after` takes an existing run ID and excludes that run and everything before it in append order. An unknown ID is an error. Filters apply after the cursor. Counts cover every matching measurement before limiting, including one placeholder per empty run unless a stage filter excludes it. Group by part, run, eq or failed for the most frequent groups. A failed run can contribute multiple measurements. Check the count before advancing a cursor past a limited result. Python callers can pass `after`, `count_only` or `group_by` to `kt_axi.api.results`.
 
-For results, tt-ops and tt-stages, `--format auto` picks the shorter UTF-8 representation of TOON and tabular text. Byte length approximates token cost. The `tsv` mode keeps scalar metadata and table labels on separate lines, then emits a tab-separated header and rows with the same scalar escaping as TOON. Strings with tabs or newlines use JSON escapes. Use `--json` for a stable machine interface. Other commands retain TOON by default.
+For results, tt-ops, tt-zones and tt-stages, `--format auto` picks the shorter UTF-8 representation of TOON and tabular text. Byte length approximates token cost. The `tsv` mode keeps scalar metadata and table labels on separate lines, then emits a tab-separated header and rows with the same scalar escaping as TOON. Strings with tabs or newlines use JSON escapes. Use `--json` for a stable machine interface. Other commands retain TOON by default.
 
 ## Inspect Tenstorrent profiles offline
 

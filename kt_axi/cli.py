@@ -10,7 +10,7 @@ import sys
 from .ledger import Ledger
 from .logs import digest
 from .ttmetal import METRICS
-from .api import ops, results, stages
+from .api import ops, results, stages, zones
 from .output import compact, render, summary
 
 
@@ -27,7 +27,7 @@ def parser():
     output = cli.add_mutually_exclusive_group()
     output.add_argument("--json", action="store_true", help="emit structured JSON instead of TOON")
     output.add_argument("--format", choices=("toon", "auto", "tsv"), default="toon",
-                        help="table output for results, tt-ops and tt-stages")
+                        help="table output for results, tt-ops, tt-zones and tt-stages")
     cli.add_argument("--home", default=os.getenv("KT_AXI_HOME", ".kt-axi"), help="local ledger and queue directory")
     commands = cli.add_subparsers(dest="action")
     log = commands.add_parser("log", help="summarize a log or standard input")
@@ -44,6 +44,12 @@ def parser():
     lab.add_argument("--stage", default="total")
     stages = commands.add_parser("tt-stages", help="inspect all stages of a checked tt-lab log")
     stages.add_argument("path", type=Path)
+    zones = commands.add_parser("tt-zones", help="rank raw Blackhole profile_log_device.csv zones")
+    zones.add_argument("path", type=Path)
+    zones.add_argument("--device")
+    zones.add_argument("--risc", help="exact processor name, e.g. BRISC")
+    zones.add_argument("--zone", help="zone name prefix")
+    zones.add_argument("--limit", type=int, default=8)
     ops = commands.add_parser("tt-ops", help="rank TT-Metal ops_perf_results CSV timings by device")
     ops.add_argument("path", type=Path)
     ops.add_argument("--device")
@@ -57,6 +63,7 @@ def parser():
     results = commands.add_parser("results", help="show recent measurements")
     results.add_argument("--run")
     results.add_argument("--part", help="stage name prefix")
+    results.add_argument("--cursor", help="start, tail or a returned cursor for forward pagination")
     results.add_argument("--after", help="only runs appended after this run ID")
     query = results.add_mutually_exclusive_group()
     query.add_argument("--count", action="store_true", help="count all matching rows")
@@ -84,8 +91,10 @@ def execute(args):
             return digest(sys.stdin, args.grep, args.limit)
         with args.path.open(errors="replace") as stream:
             return digest(stream, args.grep, args.limit)
-    if args.action in ("tt-ops", "tt-stages"):
+    if args.action in ("tt-ops", "tt-stages", "tt-zones"):
         with args.path.open(encoding="utf-8-sig", newline="") as stream:
+            if args.action == "tt-zones":
+                return zones(stream, device=args.device, risc=args.risc, zone=args.zone, limit=args.limit)
             if args.action == "tt-stages":
                 return stages(stream)
             return ops(stream, metric=args.metric, device=args.device, op=args.op, limit=args.limit)
@@ -105,7 +114,7 @@ def execute(args):
             if fields is None and not (args.json or args.count or args.group_by):
                 fields = ["run", "part", "us", "cycles", "eq", "failed"]
             return results(db, run=args.run, part=args.part, failed=args.failed, limit=args.limit, fields=fields,
-                           after=args.after, count_only=args.count, group_by=args.group_by)
+                           after=args.after, count_only=args.count, group_by=args.group_by, cursor=args.cursor)
         plan = json.loads(args.plan.read_text())
         if not isinstance(plan, dict) or plan.get("metric") not in ("us", "cycles"):
             raise ValueError("plan metric must be us or cycles")
@@ -129,7 +138,7 @@ def main():
         code = 2
     if as_json:
         print(json.dumps(result, separators=(",", ":"), allow_nan=False))
-    elif code == 0 and args.action in ("results", "tt-ops", "tt-stages"):
+    elif code == 0 and args.action in ("results", "tt-ops", "tt-stages", "tt-zones"):
         print(compact(result, args.format))
     else:
         print(render(summary(result)))
