@@ -1,0 +1,18 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "kt-axi"
+version = "0.1.0"
+description = "Compact kernel benchmark logs and paired performance comparisons for agents"
+requires-python = ">=3.10"
+readme = "README.md"
+dependencies = []
+
+[project.scripts]
+kt = "kt_axi.cli:main"
+kt-axi = "kt_axi.cli:main"
+
+[tool.setuptools]
+packages = ["kt_axi"]

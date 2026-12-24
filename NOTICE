@@ -1,0 +1,5 @@
+The paired bootstrap method and tt-lab log format follow Tenstorrent's tt-lab
+tools/ab.py and docs/tools.md at revision a253259647201d11520d7a7bc26c9d6787940ae4.
+https://github.com/tenstorrent/tt-lab
+tt-lab is Copyright 2026 Tenstorrent USA, Inc., under the Apache License 2.0.
+This repository implements its own analysis and does not bundle tt-lab.
