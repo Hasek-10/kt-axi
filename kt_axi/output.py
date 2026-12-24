@@ -36,3 +36,22 @@ def summary(result):
         return dict(run=result["run"], failed=result["failed"], rc=result["rc"],
                     measurements=len(result["results"]), help=f"kt results --run {result['run']}")
     return result
+
+
+def compact(result, mode="auto"):
+    """Keep scalar metadata and use tab-separated cells for dense tables."""
+    if mode == "toon":
+        return render(summary(result))
+    lines = []
+    for key, value in result.items():
+        if not isinstance(value, list) or not value:
+            lines.append(render({key: value}))
+            continue
+        fields = list(value[0])
+        lines.append(f"{key}[{len(value)}]:")
+        lines.append("\t".join(fields))
+        lines.extend("\t".join(cell(row[k]) for k in fields) for row in value)
+    tabbed = "\n".join(lines)
+    if mode == "tsv":
+        return tabbed
+    return min(render(summary(result)), tabbed, key=lambda s: len(s.encode("utf-8")))

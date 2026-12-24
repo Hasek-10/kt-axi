@@ -57,6 +57,15 @@ def trial(path, directory):
         formatted = json.dumps(json.loads(compact), indent=2, ensure_ascii=False) + "\n"
         responses = dict(grep=raw, awk=projected, json=full, selected_json=compact, formatted=formatted)
         toon = capture(*cli, *flags, *fields)
+        auto = capture(*cli, "--format", "auto", *flags, *fields)
+        if auto != toon:
+            total, label, keys, *body = auto.splitlines()
+            if (total != f"count: {len(body)}" or label != f"results[{len(body)}]:"
+                    or keys.split("\t") != FIELDS
+                    or [normalize(["" if v == "null" else v for v in line.split("\t")]) for line in body]
+                    != [normalize(row) for row in csv.reader(projected.splitlines())]):
+                raise ValueError("adaptive result mismatch")
+        responses["auto"] = auto
         expected = [normalize(row) for row in csv.reader(projected.splitlines())]
         if not expected or len(expected) != len(raw.splitlines()):
             raise ValueError("empty or inconsistent selection")

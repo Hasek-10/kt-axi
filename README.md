@@ -43,6 +43,40 @@ The default directory is `.kt-axi`. Set `KT_AXI_HOME` or pass `kt --home DIR` fo
 
 The results command returns the latest eight matching measurements in log order. Use `--part` for prefix matching and `--limit` to change the count. TOON shows one match as a detail view. JSON always returns a count and results array. For Python access, call `kt_axi.api.results(Ledger(".kt-axi"), part="replay")` with Ledger from `kt_axi.ledger`. Acquire `with db.lock():` around direct library operations that share a ledger with writers.
 
+## Smaller queries in v0.2
+
+```sh
+kt results --failed --count
+kt results --after baseline --group-by part --limit 5
+kt --format auto results --fields part,rows,us,eq --limit 100
+kt --format tsv results --part replay
+```
+
+`--after` takes an existing run ID and excludes that run and everything before it in append order. An unknown ID is an error. Filters apply after the cursor. Counts cover every matching measurement before limiting, including one placeholder per empty run unless a stage filter excludes it. Group by part, run, eq or failed for the most frequent groups. A failed run can contribute multiple measurements. Check the count before advancing a cursor past a limited result. Python callers can pass `after`, `count_only` or `group_by` to `kt_axi.api.results`.
+
+For results, tt-ops and tt-stages, `--format auto` picks the shorter UTF-8 representation of TOON and tabular text. Byte length approximates token cost. The `tsv` mode keeps scalar metadata and table labels on separate lines, then emits a tab-separated header and rows with the same scalar escaping as TOON. Strings with tabs or newlines use JSON escapes. Use `--json` for a stable machine interface. Other commands retain TOON by default.
+
+## Inspect Tenstorrent profiles offline
+
+```sh
+kt tt-ops ops_perf_results.csv --limit 10
+kt --format auto tt-ops ops_perf_results.csv --device 0 --op Matmul --metric trisc0
+kt --json tt-stages checked-profile.out
+```
+
+`tt-ops` reads a [TT-Metal Tracy operations report](https://github.com/tenstorrent/tt-metal/blob/main/tools/tracy/process_ops_logs.py). It ranks operation/device pairs by summed duration and reports calls, mean and peak in microseconds. Concurrent devices and overlapping operations make these sums unsuitable for measuring wall time. Use a case-sensitive operation prefix and an exact device ID. Each row needs OP CODE, DEVICE ID and the selected duration column in nanoseconds. Run `kt tt-ops --help` for kernel, firmware, host, individual processor and Quasar metrics. Choose a column present in your export. Filtered rows with missing names, IDs or timings count as skipped. Malformed durations and missing columns raise errors.
+
+`tt-stages` lists cycles per token for every parsed stage of a single checked tt-lab log. Both inspectors leave the ledger unchanged and require no device access. Only use checked measurements for paired experiments.
+
+```python
+from kt_axi.api import ops, stages
+
+with open("ops_perf_results.csv", encoding="utf-8-sig", newline="") as stream:
+    print(ops(stream, device=0, metric="kernel", limit=5))
+with open("checked-profile.out") as stream:
+    print(stages(stream))
+```
+
 ## Run a paired experiment
 
 ```sh

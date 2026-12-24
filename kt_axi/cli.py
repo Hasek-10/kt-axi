@@ -9,10 +9,9 @@ import sys
 
 from .ledger import Ledger
 from .logs import digest
-
-
-from .api import results
-from .output import render, summary
+from .ttmetal import METRICS
+from .api import ops, results, stages
+from .output import compact, render, summary
 
 
 class Parser(argparse.ArgumentParser):
@@ -25,7 +24,10 @@ class Parser(argparse.ArgumentParser):
 
 def parser():
     cli = Parser(prog="kt", description=__doc__)
-    cli.add_argument("--json", action="store_true", help="emit structured JSON instead of TOON")
+    output = cli.add_mutually_exclusive_group()
+    output.add_argument("--json", action="store_true", help="emit structured JSON instead of TOON")
+    output.add_argument("--format", choices=("toon", "auto", "tsv"), default="toon",
+                        help="table output for results, tt-ops and tt-stages")
     cli.add_argument("--home", default=os.getenv("KT_AXI_HOME", ".kt-axi"), help="local ledger and queue directory")
     commands = cli.add_subparsers(dest="action")
     log = commands.add_parser("log", help="summarize a log or standard input")
@@ -40,6 +42,14 @@ def parser():
     lab.add_argument("path", type=Path)
     lab.add_argument("--fixture", required=True, help="ID of the fixed workload")
     lab.add_argument("--stage", default="total")
+    stages = commands.add_parser("tt-stages", help="inspect all stages of a checked tt-lab log")
+    stages.add_argument("path", type=Path)
+    ops = commands.add_parser("tt-ops", help="rank TT-Metal ops_perf_results CSV timings by device")
+    ops.add_argument("path", type=Path)
+    ops.add_argument("--device")
+    ops.add_argument("--op", help="operation prefix")
+    ops.add_argument("--metric", choices=tuple(METRICS), default="kernel")
+    ops.add_argument("--limit", type=int, default=8)
     run = commands.add_parser("run", help="serialize a foreground benchmark using the shared ledger lock")
     run.add_argument("--timeout", type=int, default=600)
     run.add_argument("name")
@@ -47,7 +57,11 @@ def parser():
     results = commands.add_parser("results", help="show recent measurements")
     results.add_argument("--run")
     results.add_argument("--part", help="stage name prefix")
-    results.add_argument("--fields", help="comma-separated measurement fields")
+    results.add_argument("--after", help="only runs appended after this run ID")
+    query = results.add_mutually_exclusive_group()
+    query.add_argument("--count", action="store_true", help="count all matching rows")
+    query.add_argument("--group-by", choices=("part", "run", "failed", "eq"))
+    query.add_argument("--fields", help="comma-separated measurement fields")
     results.add_argument("--failed", action="store_true")
     results.add_argument("--limit", type=int, default=8)
     ab = commands.add_parser("ab", help="evaluate disjoint pairs in a predeclared JSON plan")
@@ -70,6 +84,11 @@ def execute(args):
             return digest(sys.stdin, args.grep, args.limit)
         with args.path.open(errors="replace") as stream:
             return digest(stream, args.grep, args.limit)
+    if args.action in ("tt-ops", "tt-stages"):
+        with args.path.open(encoding="utf-8-sig", newline="") as stream:
+            if args.action == "tt-stages":
+                return stages(stream)
+            return ops(stream, metric=args.metric, device=args.device, op=args.op, limit=args.limit)
     db = Ledger(args.home)
     with db.lock():
         if args.action == "experiment":
@@ -83,9 +102,10 @@ def execute(args):
             return db.ingest(args.name, args.path)
         if args.action == "results":
             fields = args.fields.split(",") if args.fields is not None else None
-            if fields is None and not args.json:
+            if fields is None and not (args.json or args.count or args.group_by):
                 fields = ["run", "part", "us", "cycles", "eq", "failed"]
-            return results(db, run=args.run, part=args.part, failed=args.failed, limit=args.limit, fields=fields)
+            return results(db, run=args.run, part=args.part, failed=args.failed, limit=args.limit, fields=fields,
+                           after=args.after, count_only=args.count, group_by=args.group_by)
         plan = json.loads(args.plan.read_text())
         if not isinstance(plan, dict) or plan.get("metric") not in ("us", "cycles"):
             raise ValueError("plan metric must be us or cycles")
@@ -107,5 +127,10 @@ def main():
     except (ValueError, OSError, KeyError, TypeError, OverflowError, re.error) as exc:
         result = dict(error=str(exc), help="kt --help")
         code = 2
-    print(json.dumps(result, separators=(",", ":"), allow_nan=False) if as_json else render(summary(result)))
+    if as_json:
+        print(json.dumps(result, separators=(",", ":"), allow_nan=False))
+    elif code == 0 and args.action in ("results", "tt-ops", "tt-stages"):
+        print(compact(result, args.format))
+    else:
+        print(render(summary(result)))
     return code

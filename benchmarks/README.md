@@ -45,3 +45,7 @@ The first call uses five generated fixtures. The second uses your own successful
 | Replay | 26 | 12 | 52 | 29 | 22 |
 | Verification | 1,326 | 612 | 2,202 | 1,029 | 630 |
 | All | 1,768 | 816 | 2,933 | 1,369 | 834 |
+
+## Adaptive tables in v0.2
+
+Running the harness without arguments generates five synthetic logs. Using o200k_base, the single, verification and full queries averaged 22, 576 and 763 tokens with auto versus 22, 630 and 834 with default TOON. The sum fell from 1,486 to 1,361 (8.4%). The harness checks the selected values against awk. These synthetic measurements are separate from the accelerator logs above. Automatic selection uses byte length and cannot guarantee savings for every tokenizer.
