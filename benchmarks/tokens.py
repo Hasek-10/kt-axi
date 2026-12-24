@@ -54,11 +54,13 @@ def trial(path, directory):
         fields = ["--fields", ",".join(FIELDS)]
         full = capture(*cli, "--json", *flags)
         compact = capture(*cli, "--json", *flags, *fields)
+        formatted = json.dumps(json.loads(compact), indent=2, ensure_ascii=False) + "\n"
+        responses = dict(grep=raw, awk=projected, json=full, selected_json=compact, formatted=formatted)
         toon = capture(*cli, *flags, *fields)
         expected = [normalize(row) for row in csv.reader(projected.splitlines())]
         if not expected or len(expected) != len(raw.splitlines()):
             raise ValueError("empty or inconsistent selection")
-        for response in [full, compact]:
+        for response in [full, compact, formatted]:
             doc = json.loads(response)
             if doc["count"] != len(expected) or [tuple(r.get(k) for k in FIELDS) for r in doc["results"]] != expected:
                 raise ValueError("JSON result mismatch")
@@ -66,14 +68,14 @@ def trial(path, directory):
             single = dict(line.split(": ", 1) for line in toon.splitlines())
             if normalize(["" if single[f] == "null" else single[f] for f in FIELDS]) != expected[0]:
                 raise ValueError("TOON detail mismatch")
-            yield task, 1, dict(grep=raw, awk=projected, json=full, selected_json=compact, axi=toon)
+            yield task, 1, dict(**responses, axi=toon)
             continue
         count, header, *data = toon.splitlines()
         if (count != f"count: {len(expected)}" or header != f"results[{len(expected)}]{{part,rows,us,eq}}:"
                 or [normalize(["" if x == "null" else x for x in row])
                     for row in csv.reader(data, skipinitialspace=True)] != expected):
             raise ValueError("TOON result mismatch")
-        yield task, len(expected), dict(grep=raw, awk=projected, json=full, selected_json=compact, axi=toon)
+        yield task, len(expected), dict(**responses, axi=toon)
 
 
 def main():

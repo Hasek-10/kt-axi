@@ -15,6 +15,10 @@ Across the three tasks, kt-axi reduced response tokens by **50.4% versus grep**,
 
 kt-axi used 24.4% more tokens than a custom awk projection. It emits headerless CSV with empty cells. It wins on response size when the caller knows the schema. The TOON response includes names and explicit nulls. The large queries overlap and dominate the totals. Use the first line for workloads dominated by single-stage lookups.
 
+## Standard formatted JSON baseline
+
+The [TOON benchmark](https://toonformat.dev/guide/benchmarks) uses o200k_base and two-space indentation for its primary JSON comparison. With the same field selection, the three formatted JSON responses took 52, 1,774 and 2,326 tokens. The combined **4,152 → 1,395 tokens** is a **66.4% reduction**. This comparison includes the CLI's single-result detail view and the JSON envelope. It measures the complete responses, including presentation choices. The corresponding synthetic JSON totals are 51, 1,801 and 2,396.
+
 ## Method and scope
 
 The [AXI guidelines](https://axi.md/) recommend compact output, small default schemas and field selection. The [published GitHub study](https://github.com/kunchenguid/axi/blob/main/bench-github/published-results/STUDY.md) repeats each task five times with an agent and a judge. Our kernel adaptation uses deterministic field checks and five logs. It measures response tokens only. It is an independent benchmark with no official AXI score.
