@@ -83,3 +83,22 @@ Qwen3.8-Flash-Next token counts below cover the same eight highest-ranked rows a
 | All 85 reports | 55,061 | 41,799 | 44,074 | 24.1% |
 
 Prefer default TOON for these Qwen queries. Auto selects by UTF-8 byte length, which saved 20.0% in tokens versus compact JSON on this workload.
+
+## v0.5.0 regression screening and measured layout selection
+
+The release wheel replayed the same 56 Blackhole captures and 15 baseline/candidate pairs as v0.4. One header-only file returned no groups. The other 55 contained 39,796,066 events, 19,898,033 complete pairs and 362,460 per-core groups. For each pair we independently calculated mean time changes from integer start and end timestamp sums and call counts at 1350 MHz. The sets of flagged identities agreed exactly before limiting output.
+
+At the default thresholds (at least 5% and 0.1 microseconds slower, minimum one call), 55 of 1,856 matched zone groups were flagged across seven pairs. At core granularity 4,072 of 92,032 matches were flagged across all 15 pairs. These are screening hits on workload variants. They do not establish statistical significance or a false-positive rate. For CI, target relevant zones and set thresholds and minimum calls using repeated control runs.
+
+Response tokens using Qwen3.8-Flash-Next with tokenizers 0.22.2, including the final newline and excluding special tokens, tool definitions and prompts. Each report includes summary metadata and at most eight rows. Every selected response matched the minimum of five independently counted layouts.
+
+| Reports | Compact JSON | TOON | Byte auto | Shared | Tokenizer |
+|---|---:|---:|---:|---:|---:|
+| 55 hotspots | 33,712 | 25,934 | 27,575 | 21,517 | 21,517 |
+| 15 zone comparisons | 10,352 | 7,832 | 7,892 | 6,768 | 6,768 |
+| 15 core comparisons | 10,997 | 8,033 | 8,607 | 7,183 | 7,183 |
+| 15 zone regression checks | 4,007 | 3,300 | 3,255 | 2,910 | 2,846 |
+| 15 core regression checks | 11,098 | 8,195 | 8,529 | 7,359 | 7,359 |
+| Total | 70,166 | 53,294 | 55,858 | 45,737 | 45,673 |
+
+The selector chose shared 106 times, JSON eight times and space once. It saved 34.9% versus compact JSON, 14.3% versus TOON and 18.2% versus byte auto. Most of the benefit came from factoring out repeated fields. Fixed --format shared was only 64 tokens above the minimum across all 115 reports and needs no tokenizer. On just the original 85 reports the measured layout used 35,468 tokens versus 41,799 with the previous TOON default.

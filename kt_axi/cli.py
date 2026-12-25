@@ -10,8 +10,11 @@ import sys
 from .ledger import Ledger
 from .logs import digest
 from .ttmetal import METRICS
-from .api import compare_profiles, hotspots, ops, results, stages, zones
-from .output import compact, render, summary
+from .api import compare_profiles, hotspots, regressions, ops, results, stages, zones
+from .output import compact, load_counter, render, select_output, summary
+
+
+TABLES = ("results", "tt-ops", "tt-stages", "tt-zones", "tt-hotspots", "tt-compare", "tt-regress")
 
 
 class Parser(argparse.ArgumentParser):
@@ -26,8 +29,9 @@ def parser():
     cli = Parser(prog="kt", description=__doc__)
     output = cli.add_mutually_exclusive_group()
     output.add_argument("--json", action="store_true", help="emit structured JSON instead of TOON")
-    output.add_argument("--format", choices=("toon", "auto", "tsv"), default="toon",
-                        help="table output for results, tt-ops, tt-zones, tt-hotspots, tt-compare and tt-stages")
+    output.add_argument("--format", choices=("toon", "auto", "tsv", "space", "shared"), default=None,
+                        help="table output for results, tt-ops, tt-zones, tt-hotspots, tt-compare, tt-regress and tt-stages")
+    cli.add_argument("--tokenizer", type=Path, help="select the smallest table using a local tokenizer.json")
     cli.add_argument("--home", default=os.getenv("KT_AXI_HOME", ".kt-axi"), help="local ledger and queue directory")
     commands = cli.add_subparsers(dest="action")
     log = commands.add_parser("log", help="summarize a log or standard input")
@@ -46,7 +50,8 @@ def parser():
     stages.add_argument("path", type=Path)
     for name, help_text in (("tt-zones", "rank raw Blackhole profile_log_device.csv zones"),
                             ("tt-hotspots", "rank per-core zone timings against peer medians"),
-                            ("tt-compare", "compare two raw profiles, baseline first")):
+                            ("tt-compare", "compare two raw profiles, baseline first"),
+                            ("tt-regress", "flag slowdowns in a candidate profile, baseline first")):
         profile = commands.add_parser(name, help=help_text)
         profile.add_argument("path", type=Path)
         profile.add_argument("--device")
@@ -55,7 +60,11 @@ def parser():
         profile.add_argument("--limit", type=int, default=8)
         if name != "tt-zones":
             profile.add_argument("--metric", choices=("mean", "max", "total"), default="mean")
-        if name == "tt-compare":
+        if name == "tt-regress":
+            profile.add_argument("--min-percent", type=float, default=5, help="minimum slowdown in percent (5)")
+            profile.add_argument("--min-us", type=float, default=0.1, help="minimum added microseconds (0.1)")
+            profile.add_argument("--min-calls", type=int, default=1, help="minimum calls in each profile (1)")
+        if name in ("tt-compare", "tt-regress"):
             profile.add_argument("candidate", type=Path)
             profile.add_argument("--per-core", action="store_true", help="also match X,Y coordinates")
             profile.add_argument("--core", help="select one X,Y coordinate on matching devices")
@@ -100,14 +109,18 @@ def execute(args):
             return digest(sys.stdin, args.grep, args.limit)
         with args.path.open(errors="replace") as stream:
             return digest(stream, args.grep, args.limit)
-    if args.action in ("tt-ops", "tt-stages", "tt-zones", "tt-hotspots", "tt-compare"):
+    if args.action in TABLES and args.action != "results":
         with args.path.open(encoding="utf-8-sig", newline="") as stream:
-            if args.action in ("tt-hotspots", "tt-compare"):
+            if args.action in ("tt-hotspots", "tt-compare", "tt-regress"):
                 options = dict(device=args.device, risc=args.risc, zone=args.zone,
                                metric=args.metric, limit=args.limit)
                 if args.action == "tt-hotspots":
                     return hotspots(stream, **options)
                 with args.candidate.open(encoding="utf-8-sig", newline="") as candidate:
+                    if args.action == "tt-regress":
+                        return regressions(stream, candidate, core=args.core, per_core=args.per_core,
+                                           min_percent=args.min_percent, min_us=args.min_us,
+                                           min_calls=args.min_calls, **options)
                     return compare_profiles(stream, candidate, core=args.core, per_core=args.per_core, **options)
             if args.action == "tt-zones":
                 return zones(stream, device=args.device, risc=args.risc, zone=args.zone, limit=args.limit)
@@ -143,19 +156,25 @@ def main():
         cli = parser()
         args = cli.parse_args()
         as_json = args.json
+        if args.tokenizer and (args.action not in TABLES or as_json or args.format not in (None, "auto")):
+            raise ValueError("--tokenizer requires a table command with automatic output")
         if args.action is None:
             result = dict(bin=str(Path(sys.argv[0]).resolve()).replace(str(Path.home()), "~"),
                           description=__doc__, help="kt --help")
         else:
             result = execute(args)
-        code = int(result.get("failed", False))
+        code = int(bool(result["flagged"])) if args.action == "tt-regress" else int(result.get("failed", False))
+        if as_json:
+            text = json.dumps(result, separators=(",", ":"), allow_nan=False)
+        elif args.tokenizer:
+            _, text, _ = select_output(result, load_counter(args.tokenizer))
+        elif args.action in TABLES:
+            text = compact(result, args.format or "toon")
+        else:
+            text = render(summary(result))
     except (ValueError, OSError, KeyError, TypeError, OverflowError, re.error) as exc:
-        result = dict(error=str(exc), help="kt --help")
+        error = dict(error=str(exc), help="kt --help")
+        text = json.dumps(error, separators=(",", ":")) if as_json else render(error)
         code = 2
-    if as_json:
-        print(json.dumps(result, separators=(",", ":"), allow_nan=False))
-    elif code == 0 and args.action in ("results", "tt-ops", "tt-stages", "tt-zones", "tt-hotspots", "tt-compare"):
-        print(compact(result, args.format))
-    else:
-        print(render(summary(result)))
+    print(text)
     return code

@@ -4,7 +4,7 @@ A small Python toolkit for kernel benchmarks. Summarize noisy logs, serialize tr
 
 [Token benchmark](benchmarks/README.md) · Five accelerator logs, three queries each. With the same four selected fields, the TOON responses used 41.2% fewer tokens in total than compact JSON. A hand-written awk projection was smaller still.
 
-Python 3.10 or newer on Linux. No runtime dependencies. No accelerator required to analyze existing logs.
+Python 3.10 or newer on Linux. The default installation has no runtime dependencies. No accelerator required to analyze existing logs.
 
 ## Try it
 
@@ -42,6 +42,32 @@ Run only trusted, foreground commands. The process runs locally with your permis
 The default directory is `.kt-axi`. Set `KT_AXI_HOME` or pass `kt --home DIR` for a shared local directory. A blocking advisory lock serializes cooperating invocations in that directory. It does not reserve hardware, inspect unrelated processes, reset chips or stop services. For remote use, install on the compute host and run through SSH. Keep raw logs private as they may contain sensitive data.
 
 The results command returns the latest eight matching measurements in log order. Use `--part` for prefix matching and `--limit` to change the count. TOON shows one match as a detail view. JSON always returns a count and results array. For Python access, call `kt_axi.api.results(Ledger(".kt-axi"), part="replay")` with Ledger from `kt_axi.ledger`. Acquire `with db.lock():` around direct library operations that share a ledger with writers.
+
+## Regression checks and tokenizer-aware tables in v0.5
+
+```sh
+kt tt-regress baseline.csv candidate.csv --min-percent 5 --min-us 0.1
+kt --json tt-regress baseline.csv candidate.csv --per-core --min-calls 10
+python -m pip install '.[tokenizer]'
+kt --tokenizer /path/to/tokenizer.json tt-hotspots profile_log_device.csv
+```
+
+Use two comparable Blackhole device exports with the baseline first. The default check flags positive increases in mean microseconds per call meeting both 5% and 0.1 microseconds, with at least one call in each run. These are screening defaults. Choose thresholds for your workload. The detector checks all matched groups before returning the largest eight slowdowns by absolute time. Use --limit to see more. Device, RISC, zone, metric, per-core and coordinate options work as in tt-compare. Total time requires equal call counts. Zero baselines and groups below --min-calls count as skipped. Added and removed groups appear in the counts only. Thresholds use unrounded timings. A flagged group warrants investigation. Use paired experiments to test significance.
+
+Exit codes for tt-regress are 0 for no flags among eligible groups, 1 for any flags, and 2 for invalid or incomplete data, including no eligible groups. Check skipped and coverage counts even on success.
+
+For any table command, --tokenizer loads a local Hugging Face tokenizer.json with the optional tokenizers package. It measures TOON, TSV, space-separated, shared-column and compact JSON responses including the final newline, without padding, truncation or special tokens. Ties favor the first format in that order. Space-separated tables quote strings with spaces. The shared layout uses an all rows line for constant fields. Use --format shared to request it directly. Without a tokenizer, --format auto retains the v0.4 byte heuristic. Use --json alone when a fixed schema is required.
+
+```python
+from kt_axi.api import regressions
+from kt_axi.output import load_counter, select_output
+
+with open("baseline.csv", newline="") as a, open("candidate.csv", newline="") as b:
+    report = regressions(a, b, min_percent=5, min_us=0.1, per_core=True)
+count = load_counter("tokenizer.json")  # reuse across reports
+layout, text, tokens = select_output(report, count)
+print(text)
+```
 
 ## Per-core hotspots and run comparisons in v0.4
 

@@ -39,9 +39,16 @@ def summary(result):
 
 
 def compact(result, mode="auto"):
-    """Keep scalar metadata and use tab-separated cells for dense tables."""
+    """Keep scalar metadata and render flat tables with explicit column names."""
     if mode == "toon":
         return render(summary(result))
+    sep = " " if mode in ("space", "shared") else "\t"
+
+    def encode(value):
+        if mode in ("space", "shared") and isinstance(value, str) and " " in value:
+            return json.dumps(value, ensure_ascii=False)
+        return cell(value)
+
     lines = []
     for key, value in result.items():
         if not isinstance(value, list) or not value:
@@ -49,9 +56,50 @@ def compact(result, mode="auto"):
             continue
         fields = list(value[0])
         lines.append(f"{key}[{len(value)}]:")
-        lines.append("\t".join(fields))
-        lines.extend("\t".join(cell(row[k]) for k in fields) for row in value)
+        if mode == "shared" and len(value) > 1:
+            fixed = [k for k in fields if all(encode(row[k]) == encode(value[0][k]) for row in value)]
+            if len(fixed) == len(fields):
+                fixed = fixed[:-1]
+            if fixed:
+                lines.append("all rows: " + " ".join(f"{k}={encode(value[0][k])}" for k in fixed))
+                fields = [k for k in fields if k not in fixed]
+        lines.append(sep.join(fields))
+        lines.extend(sep.join(encode(row[k]) for k in fields) for row in value)
     tabbed = "\n".join(lines)
-    if mode == "tsv":
+    if mode in ("tsv", "space", "shared"):
         return tabbed
     return min(render(summary(result)), tabbed, key=lambda s: len(s.encode("utf-8")))
+
+
+def load_counter(path):
+    """Load a local tokenizer without downloading files or running model code."""
+    try:
+        from tokenizers import Tokenizer
+    except ImportError as exc:
+        raise ValueError("install kt-axi[tokenizer] to use --tokenizer") from exc
+    try:
+        tokenizer = Tokenizer.from_file(str(path))
+        tokenizer.no_padding()
+        tokenizer.no_truncation()
+    except Exception as exc:
+        raise ValueError(f"cannot load tokenizer from {path}") from exc
+
+    def count(text):
+        try:
+            return len(tokenizer.encode(text, add_special_tokens=False).ids)
+        except Exception as exc:
+            raise ValueError("tokenizer could not encode the response") from exc
+    return count
+
+
+def select_output(result, count):
+    """Return the winning format, response without newline and exact token count."""
+    choices = {
+        "toon": compact(result, "toon"),
+        "tsv": compact(result, "tsv"),
+        "space": compact(result, "space"),
+        "shared": compact(result, "shared"),
+        "json": json.dumps(result, separators=(",", ":"), allow_nan=False),
+    }
+    scored = [(name, text, count(text + "\n")) for name, text in choices.items()]
+    return min(scored, key=lambda item: item[2])

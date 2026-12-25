@@ -1,6 +1,8 @@
 """Stream TT-Metal Blackhole profile_log_device.csv zone events."""
 import csv
 import re
+from fractions import Fraction
+from math import isfinite
 from statistics import median
 
 COLUMNS = ("PCIe slot", "core_x", "core_y", "RISC processor type", "timer_id",
@@ -127,9 +129,7 @@ def hotspots(lines, *, device=None, risc=None, zone=None, metric="mean", limit=8
     return dict(**info, metric=metric, hotspots=rows)
 
 
-def compare_profiles(before, after, *, device=None, risc=None, zone=None, core=None,
-                     per_core=False, metric="mean", limit=8):
-    """Align complete profiles before limiting by absolute change in microseconds."""
+def _aligned(before, after, device, risc, zone, core, per_core, metric, limit):
     if metric not in ("mean", "max", "total"):
         raise ValueError("expected mean, max or total")
     def read(stream):
@@ -145,6 +145,14 @@ def compare_profiles(before, after, *, device=None, risc=None, zone=None, core=N
     common = a.keys() & b.keys()
     if not common:
         raise ValueError("no matching profile groups")
+    return a_mhz, a, b_mhz, b, common
+
+
+def compare_profiles(before, after, *, device=None, risc=None, zone=None, core=None,
+                     per_core=False, metric="mean", limit=8):
+    """Align complete profiles before limiting by absolute change in microseconds."""
+    a_mhz, a, b_mhz, b, common = _aligned(
+        before, after, device, risc, zone, core, per_core, metric, limit)
     changes = {}
     for key in common:
         left = _time(a[key], a_mhz, metric)
@@ -165,3 +173,48 @@ def compare_profiles(before, after, *, device=None, risc=None, zone=None, core=N
                          pct=round(delta / left * 100, 4) if delta is not None and left else None))
     return dict(metric=metric, a_mhz=a_mhz, b_mhz=b_mhz, matched=len(common),
                 added=len(b)-len(common), removed=len(a)-len(common), changes=rows)
+
+
+def regressions(before, after, *, device=None, risc=None, zone=None, core=None,
+                per_core=False, metric="mean", limit=8, min_percent=5, min_us=0.1, min_calls=1):
+    """Flag positive changes meeting both thresholds before limiting output."""
+    if not all(isfinite(v) and v >= 0 for v in (min_percent, min_us)):
+        raise ValueError("thresholds must be finite and nonnegative")
+    if type(min_calls) is not int or min_calls < 1:
+        raise ValueError("min_calls must be a positive integer")
+    a_mhz, a, b_mhz, b, common = _aligned(
+        before, after, device, risc, zone, core, per_core, metric, limit)
+    relative = Fraction(str(min_percent)) / 100
+    absolute = Fraction(str(min_us))
+
+    def duration(stats, mhz):
+        calls, cycles, peak = stats
+        return Fraction(peak if metric == "max" else cycles,
+                        mhz * (calls if metric == "mean" else 1))
+
+    eligible = 0
+    hits = []
+    for key in common:
+        if min(a[key][0], b[key][0]) < min_calls:
+            continue
+        if metric == "total" and a[key][0] != b[key][0]:
+            continue
+        base = duration(a[key], a_mhz)
+        candidate = duration(b[key], b_mhz)
+        if not base:
+            continue
+        eligible += 1
+        delta = candidate - base
+        if delta > 0 and delta >= absolute and delta >= base * relative:
+            hits.append((delta, key, base, candidate))
+    if not eligible:
+        raise ValueError("no eligible groups with positive baseline and sufficient comparable calls")
+    hits.sort(key=lambda item: (-item[0], item[1]))
+    rows = []
+    for delta, key, base, candidate in hits[:limit]:
+        rows.append(dict(**_identity(key), a_calls=a[key][0], b_calls=b[key][0],
+                         a_us=round(float(base), 6), b_us=round(float(candidate), 6),
+                         delta_us=round(float(delta), 6), pct=round(float(100 * delta / base), 4)))
+    return dict(metric=metric, min_percent=min_percent, min_us=min_us, min_calls=min_calls,
+                eligible=eligible, skipped=len(common)-eligible, added=len(b)-len(common),
+                removed=len(a)-len(common), flagged=len(hits), regressions=rows)
