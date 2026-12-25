@@ -56,7 +56,10 @@ def trial(path, directory):
         compact = capture(*cli, "--json", *flags, *fields)
         formatted = json.dumps(json.loads(compact), indent=2, ensure_ascii=False) + "\n"
         responses = dict(grep=raw, awk=projected, json=full, selected_json=compact, formatted=formatted)
-        toon = capture(*cli, *flags, *fields)
+        toon = capture(*cli, "--format", "toon", *flags, *fields)
+        default = capture(*cli, *flags, *fields)
+        shared = capture(*cli, "--format", "shared", *flags, *fields)
+        responses.update(default=default, shared=shared)
         auto = capture(*cli, "--format", "auto", *flags, *fields)
         if auto != toon:
             total, label, keys, *body = auto.splitlines()

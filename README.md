@@ -1,10 +1,18 @@
 # kt-axi
 
-A small Python toolkit for kernel benchmarks. Summarize noisy logs, serialize trusted runners, and check whether a speedup survives paired measurements. Commands emit compact [TOON](https://toonformat.dev/reference/spec) on stdout. Put `--json` before the command for structured JSON. Both formats use stdout for errors.
+A small Python toolkit for kernel benchmarks. Summarize noisy logs, serialize trusted runners, and check whether a speedup survives paired measurements. Commands print [TOON](https://toonformat.dev/reference/spec) for short results and shared-column output for large tables. Put `--json` before the command for structured JSON. Errors use stdout.
 
 [Token benchmark](benchmarks/README.md) · Five accelerator logs, three queries each. With the same four selected fields, the TOON responses used 41.2% fewer tokens in total than compact JSON. A hand-written awk projection was smaller still.
 
 Python 3.10 or newer on Linux. The default installation has no runtime dependencies. No accelerator required to analyze existing logs.
+
+## Large tables in v0.7
+
+Starting at **16 displayed rows**, the CLI and Python `compact(result)` print columns that stay constant once on an `all rows:` line. Changing fields keep their original order in a space-separated table. Strings containing spaces are quoted. If all columns are constant, one column remains to preserve the row count. If none are constant the table still uses spaces. Counts, cursor metadata and limits are preserved.
+
+The cutoff uses the visible page length, so the default eight-row results page still uses TOON. Use `kt --format toon results --limit 100` to keep the old CLI format. Python callers wanting the previous byte heuristic can pass `compact(result, "auto")`. Explicit shared, space, TSV, TOON, auto, tokenizer and JSON modes keep their existing behavior. Prefer `--json` for machine parsing.
+
+[Tenstorrent operation benchmarks](benchmarks/tenstorrent/README.md) cover TT-Metalium device traces, TT-NN host operations and TT-Forge compiler lowering. The 680-row measurement that motivated this change used 11,406 Qwen tokens with both shared output and measured layout selection. Median rendering took 1.89 ms and 43.32 ms respectively on that workload.
 
 ## Try it
 

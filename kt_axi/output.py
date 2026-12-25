@@ -2,6 +2,8 @@
 import json
 import re
 
+SHARED_MIN_ROWS = 16
+
 
 def cell(value):
     if isinstance(value, str):
@@ -38,8 +40,12 @@ def summary(result):
     return result
 
 
-def compact(result, mode="auto"):
+def compact(result, mode=None):
     """Keep scalar metadata and render flat tables with explicit column names."""
+    if mode is None:
+        # Only count rows actually emitted, regardless of total matches or cursor.
+        large = any(isinstance(v, list) and len(v) >= SHARED_MIN_ROWS for v in result.values())
+        mode = "shared" if large else "toon"
     if mode == "toon":
         return render(summary(result))
     sep = " " if mode in ("space", "shared") else "\t"
@@ -57,7 +63,11 @@ def compact(result, mode="auto"):
         fields = list(value[0])
         lines.append(f"{key}[{len(value)}]:")
         if mode == "shared" and len(value) > 1:
-            fixed = [k for k in fields if all(encode(row[k]) == encode(value[0][k]) for row in value)]
+            fixed = []
+            for k in fields:
+                first = encode(value[0][k])
+                if all(encode(row[k]) == first for row in value):
+                    fixed.append(k)
             if len(fixed) == len(fields):
                 fixed = fixed[:-1]
             if fixed:

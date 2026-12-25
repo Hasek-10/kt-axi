@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "kt-axi"
-version = "0.6.0"
+version = "0.7.0"
 description = "Compact kernel benchmark logs and paired performance comparisons for agents"
 requires-python = ">=3.10"
 readme = "README.md"

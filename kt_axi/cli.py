@@ -12,7 +12,7 @@ from .ledger import Ledger
 from .logs import digest
 from .ttmetal import METRICS
 from .api import compare_profiles, hotspots, regressions, ops, results, stages, zones
-from .output import compact, load_counter, render, select_output, summary
+from .output import SHARED_MIN_ROWS, compact, load_counter, render, select_output, summary
 
 
 TABLES = ("results", "tt-ops", "tt-stages", "tt-zones", "tt-hotspots", "tt-compare", "tt-regress", "tt-calibrate", "tt-significance")
@@ -31,7 +31,7 @@ def parser():
     output = cli.add_mutually_exclusive_group()
     output.add_argument("--json", action="store_true", help="emit structured JSON instead of TOON")
     output.add_argument("--format", choices=("toon", "auto", "tsv", "space", "shared"), default=None,
-                        help="table output for results, tt-ops, tt-zones, tt-hotspots, tt-compare, tt-regress, tt-calibrate, tt-significance and tt-stages")
+                        help=f"table output (default: shared for {SHARED_MIN_ROWS}+ displayed rows, TOON otherwise)")
     cli.add_argument("--tokenizer", type=Path, help="select the smallest table using a local tokenizer.json")
     cli.add_argument("--home", default=os.getenv("KT_AXI_HOME", ".kt-axi"), help="local ledger and queue directory")
     commands = cli.add_subparsers(dest="action")
@@ -194,7 +194,9 @@ def main():
         elif args.tokenizer:
             _, text, _ = select_output(result, load_counter(args.tokenizer))
         elif args.action in TABLES:
-            text = compact(result, args.format or "toon")
+            text = compact(result, args.format)
+        elif args.action == "log":
+            text = compact(summary(result), args.format)
         else:
             text = render(summary(result))
     except (ValueError, OSError, KeyError, TypeError, OverflowError, re.error) as exc:

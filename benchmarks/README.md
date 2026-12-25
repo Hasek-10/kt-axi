@@ -1,4 +1,8 @@
-# Token benchmark
+# Benchmarks
+
+[Tenstorrent operation suite](tenstorrent/README.md) · TT-Metalium, TT-NN, TT-Forge and kt-axi timings with reproducible scripts and CSV data.
+
+## Token benchmark
 
 We measured what an agent reads back from a kernel measurement query. Each task asks for stage, row count, microseconds and correctness flag in log order. A missing value stays missing. Five separate four-row accelerator runs each contributed 68 KT measurements. Each response was checked against the source projection. All 15 queries matched for each interface.
 

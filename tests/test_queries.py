@@ -87,5 +87,5 @@ class Queries(unittest.TestCase):
     def test_format(self):
         doc = results(self.db, fields=["part", "eq"])
         self.assertIn("part\teq\nx\ttrue", compact(doc, "tsv"))
-        self.assertLess(len(compact(doc)), len(compact(doc, "toon")))
+        self.assertLess(len(compact(doc, "auto")), len(compact(doc, "toon")))
         self.assertIn('"a\\tb\\nc"', compact(dict(data=[dict(note="a\tb\nc")]), "tsv"))

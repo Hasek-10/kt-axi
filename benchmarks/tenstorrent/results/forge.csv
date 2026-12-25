@@ -1,0 +1,91 @@
+operation,target,shape,n,median,p95,low,high,parse_us,emitted
+add,blackhole,1×4096,31,6.3843,7.4169,6.108,8.6294,117.797,add
+add,wormhole_b0,1×4096,31,6.5299,8.6221,6.1826,9.9891,123.091,add
+add,blackhole,128×128,31,6.5638,8.4889,6.2058,8.5847,113.191,add
+add,wormhole_b0,128×128,31,6.515,7.6551,6.1749,9.5965,116.167,add
+add,blackhole,512×512,31,6.4927,8.7082,6.1906,8.7717,122.548,add
+add,wormhole_b0,512×512,31,6.3986,7.9224,6.1986,9.444,122.072,add
+multiply,blackhole,1×4096,31,6.4314,7.2229,6.1623,8.1527,118.082,multiply
+multiply,wormhole_b0,1×4096,31,6.4972,8.3776,6.182,9.0127,116.063,multiply
+multiply,blackhole,128×128,31,6.6342,8.7959,6.2329,10.5111,118.964,multiply
+multiply,wormhole_b0,128×128,31,6.5176,7.9774,6.2335,8.1042,122.764,multiply
+multiply,blackhole,512×512,31,6.4498,8.591,6.1812,9.9819,113.741,multiply
+multiply,wormhole_b0,512×512,31,6.3771,7.7047,6.1596,8.0116,116.676,multiply
+subtract,blackhole,1×4096,31,6.5115,8.6358,6.1232,8.9125,118.458,subtract
+subtract,wormhole_b0,1×4096,31,6.5141,8.2759,6.1177,9.418,123.525,subtract
+subtract,blackhole,128×128,31,6.4194,8.3948,6.1455,8.7116,116.794,subtract
+subtract,wormhole_b0,128×128,31,6.3548,8.1214,6.1114,8.4774,119.652,subtract
+subtract,blackhole,512×512,31,6.5827,7.5621,6.1272,7.9076,119.888,subtract
+subtract,wormhole_b0,512×512,31,6.3949,7.6025,6.1943,8.7414,115.579,subtract
+matmul,blackhole,1×4096,31,6.4883,7.5879,6.1219,7.633,118.721,matmul
+matmul,wormhole_b0,1×4096,31,6.4857,7.6372,6.1526,7.8945,118.542,matmul
+matmul,blackhole,128×128,31,6.3186,8.5359,6.1238,8.9994,117.382,matmul
+matmul,wormhole_b0,128×128,31,6.5195,8.66,6.2009,9.0298,116.518,matmul
+matmul,blackhole,512×512,31,6.3891,7.7688,6.1497,9.933,122.269,matmul
+matmul,wormhole_b0,512×512,31,6.6194,8.2511,6.1987,8.2729,122.696,matmul
+relu,blackhole,1×4096,31,6.4531,7.7757,6.1966,8.0334,115.495,relu
+relu,wormhole_b0,1×4096,31,6.421,9.2091,6.1072,9.6934,115.072,relu
+relu,blackhole,128×128,31,6.4386,8.2926,6.1557,9.1914,112.132,relu
+relu,wormhole_b0,128×128,31,6.4184,9.0352,6.0914,9.401,113.768,relu
+relu,blackhole,512×512,31,6.5742,8.3698,6.1133,9.6157,115.041,relu
+relu,wormhole_b0,512×512,31,6.5753,9.2489,6.1515,9.435,115.263,relu
+gelu,blackhole,1×4096,31,6.4019,7.7571,6.1496,7.8624,115.41,gelu
+gelu,wormhole_b0,1×4096,31,6.4387,9.812,6.189,10.2546,116.954,gelu
+gelu,blackhole,128×128,31,6.2961,7.8295,6.1061,8.3091,112.988,gelu
+gelu,wormhole_b0,128×128,31,6.5713,9.1065,6.1494,9.3392,118.267,gelu
+gelu,blackhole,512×512,31,6.5775,8.3704,6.1748,8.7433,116.325,gelu
+gelu,wormhole_b0,512×512,31,6.4877,8.7262,6.156,9.0026,120.752,gelu
+silu,blackhole,1×4096,31,6.507,8.0331,6.1314,9.5876,120.519,silu
+silu,wormhole_b0,1×4096,31,6.3434,8.0606,6.0903,8.8748,117.237,silu
+silu,blackhole,128×128,31,6.4171,7.8316,6.1489,9.7177,118.735,silu
+silu,wormhole_b0,128×128,31,6.389,7.2926,6.104,7.4019,114.917,silu
+silu,blackhole,512×512,31,6.3894,7.2932,6.1564,7.8424,112.685,silu
+silu,wormhole_b0,512×512,31,6.4655,8.7177,6.1596,11.1005,114.812,silu
+sigmoid,blackhole,1×4096,31,6.4814,8.0957,6.1493,8.3004,112.887,sigmoid
+sigmoid,wormhole_b0,1×4096,31,6.3883,7.8268,6.1885,8.089,118.83,sigmoid
+sigmoid,blackhole,128×128,31,6.3194,7.3993,6.1312,8.3553,116.191,sigmoid
+sigmoid,wormhole_b0,128×128,31,6.5145,8.3844,6.1222,8.6436,109.324,sigmoid
+sigmoid,blackhole,512×512,31,6.3899,8.3723,6.1222,9.3213,115.796,sigmoid
+sigmoid,wormhole_b0,512×512,31,6.5919,9.0691,6.1056,10.1417,118.713,sigmoid
+tanh,blackhole,1×4096,31,6.6408,7.6885,6.1937,9.8714,114.391,tanh
+tanh,wormhole_b0,1×4096,31,6.3998,8.4266,6.1419,8.5567,116.627,tanh
+tanh,blackhole,128×128,31,6.3709,7.7332,6.1687,8.166,114.298,tanh
+tanh,wormhole_b0,128×128,31,6.4224,7.6535,6.1065,7.9611,119.387,tanh
+tanh,blackhole,512×512,31,6.3559,10.0336,6.1264,10.1885,118.416,tanh
+tanh,wormhole_b0,512×512,31,6.4437,8.0331,6.134,8.223,116.243,tanh
+exp,blackhole,1×4096,31,6.5146,8.2542,6.14,8.3763,119.415,exp
+exp,wormhole_b0,1×4096,31,6.4656,8.252,6.1276,9.0147,110.863,exp
+exp,blackhole,128×128,31,6.5373,7.9118,6.1569,9.6233,112.746,exp
+exp,wormhole_b0,128×128,31,6.4484,8.4518,6.0884,11.3409,113.519,exp
+exp,blackhole,512×512,31,6.4987,7.9239,6.2011,8.8587,115.94,exp
+exp,wormhole_b0,512×512,31,6.6207,8.7186,6.139,8.7992,112.371,exp
+rsqrt,blackhole,1×4096,31,6.439,8.028,6.1759,8.566,115.236,rsqrt
+rsqrt,wormhole_b0,1×4096,31,6.4879,8.3559,6.1697,8.7455,115.376,rsqrt
+rsqrt,blackhole,128×128,31,6.4238,8.231,6.1247,9.761,107.367,rsqrt
+rsqrt,wormhole_b0,128×128,31,6.3525,7.5736,6.1518,7.6429,116.368,rsqrt
+rsqrt,blackhole,512×512,31,6.5506,8.1254,6.1147,9.8716,114.918,rsqrt
+rsqrt,wormhole_b0,512×512,31,6.4399,8.7283,6.1686,8.743,111.703,rsqrt
+softmax,blackhole,1×4096,31,6.3387,7.2412,6.1537,7.4818,130.16,softmax
+softmax,wormhole_b0,1×4096,31,6.4469,8.3153,6.1189,8.5623,126.814,softmax
+softmax,blackhole,128×128,31,6.4882,8.2553,6.1394,8.3583,129.412,softmax
+softmax,wormhole_b0,128×128,31,6.5195,8.7641,6.1107,9.683,120.211,softmax
+softmax,blackhole,512×512,31,6.4323,7.589,6.1437,7.6293,125.906,softmax
+softmax,wormhole_b0,512×512,31,6.5246,7.9357,6.1153,8.1174,129.524,softmax
+transpose,blackhole,1×4096,31,6.7708,9.5922,6.1714,10.2423,134.296,permute
+transpose,wormhole_b0,1×4096,31,6.8441,8.7557,6.2275,11.0723,129.458,permute
+transpose,blackhole,128×128,31,6.4472,7.9651,6.1778,8.5528,124.807,permute
+transpose,wormhole_b0,128×128,31,6.4901,7.6573,6.1315,7.9228,130.876,permute
+transpose,blackhole,512×512,31,6.7977,7.967,6.1134,8.028,130.115,permute
+transpose,wormhole_b0,512×512,31,6.4727,7.5795,6.2008,8.4716,131.097,permute
+attention,blackhole,1×4096,31,6.75,8.6479,6.3127,8.9221,149.363,matmul → softmax → matmul
+attention,wormhole_b0,1×4096,31,6.7692,8.612,6.3411,9.1493,147.898,matmul → softmax → matmul
+attention,blackhole,128×128,31,6.7259,7.9276,6.3309,7.9566,150.124,matmul → softmax → matmul
+attention,wormhole_b0,128×128,31,6.6471,8.7296,6.3351,9.8964,152.388,matmul → softmax → matmul
+attention,blackhole,512×512,31,6.5732,8.2824,6.2891,8.6976,149.639,matmul → softmax → matmul
+attention,wormhole_b0,512×512,31,6.5982,7.7974,6.3542,9.4319,146.694,matmul → softmax → matmul
+mlp,blackhole,1×4096,31,7.2214,9.3043,6.7915,9.6617,178.474,matmul → add → silu → matmul → add → silu → matmul → add → silu → matmul
+mlp,wormhole_b0,1×4096,31,7.2156,9.9612,6.7557,10.8351,189.937,matmul → add → silu → matmul → add → silu → matmul → add → silu → matmul
+mlp,blackhole,128×128,31,7.141,9.1589,6.7546,9.3314,179.081,matmul → add → silu → matmul → add → silu → matmul → add → silu → matmul
+mlp,wormhole_b0,128×128,31,7.4185,8.5202,6.7391,10.8934,185.531,matmul → add → silu → matmul → add → silu → matmul → add → silu → matmul
+mlp,blackhole,512×512,31,7.1952,8.8222,6.7475,9.7847,186.104,matmul → add → silu → matmul → add → silu → matmul → add → silu → matmul
+mlp,wormhole_b0,512×512,31,6.998,8.5301,6.7978,8.8542,182.348,matmul → add → silu → matmul → add → silu → matmul → add → silu → matmul
