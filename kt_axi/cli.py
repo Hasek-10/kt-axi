@@ -7,6 +7,7 @@ from pathlib import Path
 import re
 import sys
 
+from .inference import profile_plan
 from .ledger import Ledger
 from .logs import digest
 from .ttmetal import METRICS
@@ -14,7 +15,7 @@ from .api import compare_profiles, hotspots, regressions, ops, results, stages, 
 from .output import compact, load_counter, render, select_output, summary
 
 
-TABLES = ("results", "tt-ops", "tt-stages", "tt-zones", "tt-hotspots", "tt-compare", "tt-regress")
+TABLES = ("results", "tt-ops", "tt-stages", "tt-zones", "tt-hotspots", "tt-compare", "tt-regress", "tt-calibrate", "tt-significance")
 
 
 class Parser(argparse.ArgumentParser):
@@ -30,7 +31,7 @@ def parser():
     output = cli.add_mutually_exclusive_group()
     output.add_argument("--json", action="store_true", help="emit structured JSON instead of TOON")
     output.add_argument("--format", choices=("toon", "auto", "tsv", "space", "shared"), default=None,
-                        help="table output for results, tt-ops, tt-zones, tt-hotspots, tt-compare, tt-regress and tt-stages")
+                        help="table output for results, tt-ops, tt-zones, tt-hotspots, tt-compare, tt-regress, tt-calibrate, tt-significance and tt-stages")
     cli.add_argument("--tokenizer", type=Path, help="select the smallest table using a local tokenizer.json")
     cli.add_argument("--home", default=os.getenv("KT_AXI_HOME", ".kt-axi"), help="local ledger and queue directory")
     commands = cli.add_subparsers(dest="action")
@@ -68,6 +69,21 @@ def parser():
             profile.add_argument("candidate", type=Path)
             profile.add_argument("--per-core", action="store_true", help="also match X,Y coordinates")
             profile.add_argument("--core", help="select one X,Y coordinate on matching devices")
+    for name, description in (("tt-calibrate", "learn zone thresholds from baseline controls"),
+                              ("tt-significance", "test paired runs with Holm-adjusted sign tests")):
+        check = commands.add_parser(name, help=description)
+        check.add_argument("plan", type=Path, help="JSON paths relative to the plan file")
+        check.add_argument("--device")
+        check.add_argument("--risc")
+        check.add_argument("--zone", help="zone name prefix")
+        check.add_argument("--core", help="X,Y coordinate")
+        check.add_argument("--per-core", action="store_true")
+        check.add_argument("--min-us", type=float, default=0.1)
+        check.add_argument("--min-percent", type=float, default=0.5)
+        check.add_argument("--min-calls", type=int, default=1)
+        check.add_argument("--limit", type=int, default=8)
+        if name == "tt-significance":
+            check.add_argument("--alpha", type=float, default=0.05)
     ops = commands.add_parser("tt-ops", help="rank TT-Metal ops_perf_results CSV timings by device")
     ops.add_argument("path", type=Path)
     ops.add_argument("--device")
@@ -109,6 +125,13 @@ def execute(args):
             return digest(sys.stdin, args.grep, args.limit)
         with args.path.open(errors="replace") as stream:
             return digest(stream, args.grep, args.limit)
+    if args.action in ("tt-calibrate", "tt-significance"):
+        test = args.action == "tt-significance"
+        return profile_plan(args.plan, test=test, device=args.device, risc=args.risc,
+                            zone=args.zone, core=args.core, per_core=args.per_core,
+                            min_us=args.min_us, min_percent=args.min_percent,
+                            min_calls=args.min_calls, limit=args.limit,
+                            **({"alpha": args.alpha} if test else {}))
     if args.action in TABLES and args.action != "results":
         with args.path.open(encoding="utf-8-sig", newline="") as stream:
             if args.action in ("tt-hotspots", "tt-compare", "tt-regress"):
@@ -164,6 +187,8 @@ def main():
         else:
             result = execute(args)
         code = int(bool(result["flagged"])) if args.action == "tt-regress" else int(result.get("failed", False))
+        if args.action == "tt-significance":
+            code = {"regression": 1, "insufficient_pairs": 3, "not_detected": 0}[result["status"]]
         if as_json:
             text = json.dumps(result, separators=(",", ":"), allow_nan=False)
         elif args.tokenizer:

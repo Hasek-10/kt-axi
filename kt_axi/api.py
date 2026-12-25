@@ -5,10 +5,11 @@ import re
 from collections import Counter, deque
 
 from .blackhole import compare_profiles, hotspots, regressions, zones
+from .inference import calibrate, profile_sample, significance
 from .ttmetal import ops
 from .ttlab import stages
 
-__all__ = ["regressions", "compare_profiles", "hotspots", "ops", "results", "stages", "zones"]
+__all__ = ["calibrate", "profile_sample", "significance", "regressions", "compare_profiles", "hotspots", "ops", "results", "stages", "zones"]
 
 
 def results(db, *, run=None, part=None, failed=False, limit=8, fields=None,

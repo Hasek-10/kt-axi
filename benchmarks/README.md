@@ -102,3 +102,21 @@ Response tokens using Qwen3.8-Flash-Next with tokenizers 0.22.2, including the f
 | Total | 70,166 | 53,294 | 55,858 | 45,737 | 45,673 |
 
 The selector chose shared 106 times, JSON eight times and space once. It saved 34.9% versus compact JSON, 14.3% versus TOON and 18.2% versus byte auto. Most of the benefit came from factoring out repeated fields. Fixed --format shared was only 64 tokens above the minimum across all 115 reports and needs no tokenizer. On just the original 85 reports the measured layout used 35,468 tokens versus 41,799 with the previous TOON default.
+
+## v0.6.0 calibrated tests
+
+The release wheel replayed 56 archived Blackhole exports offline. One header-only file was rejected as empty. Across 55 populated files, per-core mean times for 362,460 groups matched independent timestamp sums over 19,898,033 paired zones.
+
+The 15 baseline/candidate comparisons from v0.4 cover distinct changes or settings. Suffixes 1 and 2 are different kernel configurations. For each comparison we used the other six or seven baseline captures with the same suffix to exercise the calibration calculation. Those historical controls can span revisions. This is an arithmetic and output benchmark only. For a production decision collect dedicated, independent controls on a fixed build and repeat each pair under matched conditions.
+
+We checked the control ranges, median floors, exceedances, minimum sample sizes and p-values independently for both zone and per-core selections. Of 93,432 group tests across 30 reports, 1,017 exceeded the threshold in the single observed pair. Every report returned insufficient_pairs. At alpha 0.05 these families required at least 12 independent pairs for zone analysis and 17 or 18 for per-core analysis to allow even one Holm rejection. No statistical verdict about the real kernel changes is possible from this archive.
+
+Separate synthetic CLI checks used one group, three controls and an injected slowdown. Two pairs returned insufficient_pairs. Eight positive pairs returned regression and reversing them returned not_detected. These fixtures are excluded from the token measurements.
+
+| Reports | Compact JSON | TOON | Byte auto | Shared | Tokenizer |
+|---|---:|---:|---:|---:|---:|
+| 30 calibration | 15,497 | 11,987 | 12,377 | 11,057 | 11,057 |
+| 30 significance | 19,062 | 13,585 | 13,774 | 10,099 | 10,099 |
+| Total | 34,559 | 25,572 | 26,151 | 21,156 | 21,156 |
+
+Qwen3.8-Flash-Next with tokenizers 0.22.2 counted summary fields and the top eight rows, including the final newline and excluding special tokens, prompts and wrappers. Selection matched the minimum of five layouts on all 60 reports and saved 38.8% versus compact JSON and 17.3% versus TOON. Fixed --format shared matched the minimum in every report, including ties. These reports differ from the v0.5 workload.

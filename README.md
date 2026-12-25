@@ -43,6 +43,40 @@ The default directory is `.kt-axi`. Set `KT_AXI_HOME` or pass `kt --home DIR` fo
 
 The results command returns the latest eight matching measurements in log order. Use `--part` for prefix matching and `--limit` to change the count. TOON shows one match as a detail view. JSON always returns a count and results array. For Python access, call `kt_axi.api.results(Ledger(".kt-axi"), part="replay")` with Ledger from `kt_axi.ledger`. Acquire `with db.lock():` around direct library operations that share a ledger with writers.
 
+## Automatic calibration and statistical tests in v0.6
+
+Collect at least three independent baseline-only profiles for calibration. Separately collect independent baseline/candidate pairs with the same workload, hardware mapping, profiler settings and warmup policy. Randomize the order within pairs. Plan the sample size, filters and thresholds before looking at outcomes. Use a fresh capture for each role. A copied file is rejected by content digest, but the caller must verify workload identity and independence.
+
+Save a JSON plan with paths relative to the plan file. This short example deliberately demonstrates insufficient evidence.
+
+```json
+{
+  "controls": ["control1.csv", "control2.csv", "control3.csv"],
+  "pairs": [["a1.csv", "b1.csv"], ["a2.csv", "b2.csv"]]
+}
+```
+
+```sh
+kt tt-calibrate plan.json --per-core
+kt --json tt-significance plan.json --per-core --alpha 0.05
+kt --format shared tt-significance plan.json --zone BRISC-KERNEL --min-calls 10
+```
+
+Both commands read raw Blackhole device exports. Calibration uses mean time per call for each device, RISC and zone, optionally split by core. The threshold is the largest of the observed control range, 0.1 microseconds and 0.5% of the control median. Override the last two floors with --min-us and --min-percent. A range is a practical noise estimate sensitive to outliers. It is not a confidence interval. Use identical filters and settings for both commands. The test recalculates thresholds directly from the plan. More controls can reveal wider variation.
+
+Each pair contributes one candidate-minus-baseline difference per group. The one-sided [sign test](https://www.itl.nist.gov/div898/software/dataplot/refman1/auxillar/signtest.htm) uses the exact upper binomial tail at probability 0.5 for the number strictly exceeding the threshold. Ties count as non-exceedances, a conservative choice. The null is that each independent pair has at most a 50% chance to exceed the calibrated threshold. The [Holm adjustment](https://stat.ethz.ch/R-manual/R-devel/library/stats/html/p.adjust.html) controls family-wise error across the full calibrated family, including incomplete groups as non-rejections. The CLI sorts by raw p then descending median delta. --limit affects display only. Values are calculated before rounding. Calls, cores and zones within one capture never count as independent runs.
+
+Only groups present with sufficient calls in every control and positive control median are calibrated. Check excluded and incomplete counts. Candidate-only groups are outside the calibrated family. Use tt-compare to inspect group changes. The test requires a complete set of pairs for each tested group. At alpha 0.05, one group needs at least 5 pairs and 100 groups need at least 11 for any rejection to be possible. The min_pairs value is a mathematical lower bound, not a power guarantee. Repeatedly testing while collecting pairs or choosing filters after seeing results invalidates the stated error guarantee.
+
+| Exit | Meaning for tt-significance |
+|---|---|
+| 0 | No significant regression detected among tested groups. This does not establish equivalence. |
+| 1 | At least one group passed the adjusted significance test for a slowdown. |
+| 2 | Invalid data, reused profiles or no testable groups. |
+| 3 | Too few independent pairs for a rejection to be possible. |
+
+Python callers can use `kt_axi.api.profile_sample(stream, per_core=True)` once per file, then `calibrate(controls)` and `significance(controls, pairs)` on the returned samples. Keep the same selection for all inputs. Memory scales with retained summary groups across profiles. The existing tt-regress command remains a single-pair screening tool.
+
 ## Regression checks and tokenizer-aware tables in v0.5
 
 ```sh
