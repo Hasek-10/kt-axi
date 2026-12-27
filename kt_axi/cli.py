@@ -7,6 +7,8 @@ from pathlib import Path
 import re
 import sys
 
+from . import trace, analysis_cli
+from .profile_cache import CachedProfile
 from .inference import profile_plan
 from .ledger import Ledger
 from .logs import digest
@@ -15,7 +17,7 @@ from .api import compare_profiles, hotspots, regressions, ops, results, stages, 
 from .output import SHARED_MIN_ROWS, compact, load_counter, render, select_output, summary
 
 
-TABLES = ("results", "tt-ops", "tt-stages", "tt-zones", "tt-hotspots", "tt-compare", "tt-regress", "tt-calibrate", "tt-significance")
+TABLES = (*analysis_cli.COMMANDS, "trace", "results", "tt-ops", "tt-stages", "tt-zones", "tt-hotspots", "tt-compare", "tt-regress", "tt-calibrate", "tt-significance")
 
 
 class Parser(argparse.ArgumentParser):
@@ -35,6 +37,8 @@ def parser():
     cli.add_argument("--tokenizer", type=Path, help="select the smallest table using a local tokenizer.json")
     cli.add_argument("--home", default=os.getenv("KT_AXI_HOME", ".kt-axi"), help="local ledger and queue directory")
     commands = cli.add_subparsers(dest="action")
+    trace.register(commands)
+    analysis_cli.register(commands)
     log = commands.add_parser("log", help="summarize a log or standard input")
     log.add_argument("path", type=Path)
     log.add_argument("--grep")
@@ -55,6 +59,7 @@ def parser():
                             ("tt-regress", "flag slowdowns in a candidate profile, baseline first")):
         profile = commands.add_parser(name, help=help_text)
         profile.add_argument("path", type=Path)
+        profile.add_argument("--cache", action="store_true", help="reuse local per-core aggregates")
         profile.add_argument("--device")
         profile.add_argument("--risc", help="exact processor name, e.g. BRISC")
         profile.add_argument("--zone", help="zone name prefix")
@@ -120,6 +125,12 @@ def parser():
 
 
 def execute(args):
+    if args.action in analysis_cli.COMMANDS:
+        return analysis_cli.execute(args)
+    def cached(stream):
+        return CachedProfile(stream, Path(args.home).expanduser() / "profiles") if getattr(args, "cache", False) else stream
+    if args.action == "trace":
+        return trace.execute(args)
     if args.action == "log":
         if str(args.path) == "-":
             return digest(sys.stdin, args.grep, args.limit)
@@ -134,12 +145,14 @@ def execute(args):
                             **({"alpha": args.alpha} if test else {}))
     if args.action in TABLES and args.action != "results":
         with args.path.open(encoding="utf-8-sig", newline="") as stream:
+            stream = cached(stream)
             if args.action in ("tt-hotspots", "tt-compare", "tt-regress"):
                 options = dict(device=args.device, risc=args.risc, zone=args.zone,
                                metric=args.metric, limit=args.limit)
                 if args.action == "tt-hotspots":
                     return hotspots(stream, **options)
                 with args.candidate.open(encoding="utf-8-sig", newline="") as candidate:
+                    candidate = cached(candidate)
                     if args.action == "tt-regress":
                         return regressions(stream, candidate, core=args.core, per_core=args.per_core,
                                            min_percent=args.min_percent, min_us=args.min_us,

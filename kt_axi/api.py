@@ -4,12 +4,17 @@ import json
 import re
 from collections import Counter, deque
 
+from .experiments import decode, history, record, fingerprint, resident_runs
+from .optimization import optimize
+from .handoff import handoff
+from .profile_cache import CachedProfile
+from .ledger import Ledger
 from .blackhole import compare_profiles, hotspots, regressions, zones
 from .inference import calibrate, profile_sample, significance
 from .ttmetal import ops
 from .ttlab import stages
 
-__all__ = ["calibrate", "profile_sample", "significance", "regressions", "compare_profiles", "hotspots", "ops", "results", "stages", "zones"]
+__all__ = ["CachedProfile", "decode", "history", "record", "fingerprint", "resident_runs", "optimize", "handoff", "Ledger", "calibrate", "profile_sample", "significance", "regressions", "compare_profiles", "hotspots", "ops", "results", "stages", "zones"]
 
 
 def results(db, *, run=None, part=None, failed=False, limit=8, fields=None,

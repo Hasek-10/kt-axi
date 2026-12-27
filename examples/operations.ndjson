@@ -1,0 +1,2 @@
+{"fixture":"prompt1","group":0,"id":"a","runtime":"decode","forge_op":"matmul","ttnn_op":"linear","kernel":"block_mm","flops":10000000,"dram_bytes":1200000,"link_bytes":0}
+{"fixture":"prompt1","group":0,"id":"b","runtime":"decode","forge_op":"matmul","ttnn_op":"linear","kernel":"block_mm","flops":10000000,"dram_bytes":1000000,"link_bytes":0}

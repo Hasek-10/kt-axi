@@ -6,6 +6,8 @@ A small Python toolkit for kernel benchmarks. Summarize noisy logs, serialize tr
 
 Python 3.10 or newer on Linux. The default installation has no runtime dependencies. No accelerator required to analyze existing logs.
 
+[Offline analysis in 1.0.0rc1](ANALYSIS.md) covers measured decode widths, experiment history, trace replay, roofline estimates, cross-library joins and cached profiler queries.
+
 ## Large tables in v0.7
 
 Starting at **16 displayed rows**, the CLI and Python `compact(result)` print columns that stay constant once on an `all rows:` line. Changing fields keep their original order in a space-separated table. Strings containing spaces are quoted. If all columns are constant, one column remains to preserve the row count. If none are constant the table still uses spaces. Counts, cursor metadata and limits are preserved.
@@ -228,3 +230,9 @@ python3 -m kt_axi --help
 ```
 
 This portable edition handles logs, local execution and comparisons. Private service management, model-specific runners and machine configuration stay outside the package.
+
+### Dependency traces
+
+Use [trace capture and analysis](TRACE.md) to inspect per-group transfers, waits,
+resource coverage and modeled critical-path savings. The CLI reads local benchmark
+output and exports Perfetto JSON without requiring hardware access.

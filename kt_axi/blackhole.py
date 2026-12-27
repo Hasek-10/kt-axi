@@ -1,5 +1,6 @@
 """Stream TT-Metal Blackhole profile_log_device.csv zone events."""
 import csv
+from .profile_cache import CachedProfile
 import re
 from fractions import Fraction
 from math import isfinite
@@ -10,8 +11,10 @@ COLUMNS = ("PCIe slot", "core_x", "core_y", "RISC processor type", "timer_id",
            "trace id counter", "zone name", "type")
 
 
-def _scan(lines, device, risc, zone, limit, per_core, core=None):
+def _scan(lines, device, risc, zone, limit, per_core, core=None, on_pair=None):
     """Pair inclusive zone events in export order and rank by total core cycles."""
+    if isinstance(lines, CachedProfile) and on_pair is None:
+        return lines.scan(_scan, device, risc, zone, limit, per_core, core)
     if limit < 1:
         raise ValueError("limit must be positive")
     lines = iter(lines)
@@ -61,6 +64,8 @@ def _scan(lines, device, risc, zone, limit, per_core, core=None):
                 del pending[key]
             if elapsed < 0:
                 raise ValueError(f"negative zone duration at line {reader.line_num + 1}")
+            if on_pair is not None:
+                on_pair(key, tick - elapsed, tick)
             group = chip, processor, name or f"timer-{timer}"
             if per_core:
                 group += (x, y)
