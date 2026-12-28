@@ -1,0 +1,5 @@
+[
+  {"stage":"recurrence","chip":"0","cut_pct":30},
+  {"stage":"recurrence","chip":"1","cut_pct":-5},
+  {"stage":"commit","duration_us":1.5}
+]

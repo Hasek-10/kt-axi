@@ -1,0 +1,24 @@
+PARITY story1 G aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+KT part=adaptive fixture=story1 arm=G ctx=5 visible=7 n=7 groups=0 emitted=0 us=800 ttft_ms=1 cycle_us=150 finish=length eq=yes
+SELECT story1 G 1 0
+PARITY story1 B aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+KT part=adaptive fixture=story1 arm=B ctx=5 visible=7 n=7 groups=3 emitted=6 us=800 ttft_ms=1 cycle_us=150 finish=length eq=yes
+SELECT story1 B 3 3
+PROOFS story1 B bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+DEPTH story1 B 3 2 1 0 0 0 0
+ALIGN 4 51.25
+PARITY story1 4 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+KT part=adaptive fixture=story1 arm=4 ctx=5 visible=7 n=7 groups=3 emitted=6 us=600 ttft_ms=2 cycle_us=150 finish=length eq=yes
+SELECT story1 4 3 3
+PROOFS story1 4 bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+DEPTH story1 4 3 2 1 0 0 0 0
+PARITY story1 R aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+KT part=adaptive fixture=story1 arm=R ctx=5 visible=7 n=7 groups=3 emitted=6 us=800 ttft_ms=1 cycle_us=150 finish=length eq=yes
+SELECT story1 R 3 3
+PROOFS story1 R bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+DEPTH story1 R 3 2 1 0 0 0 0
+PARITY story1 S aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+KT part=adaptive fixture=story1 arm=S ctx=5 visible=7 n=7 groups=3 emitted=6 us=800 ttft_ms=1 cycle_us=150 finish=length eq=yes
+SELECT story1 S 3 3
+PROOFS story1 S bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+DEPTH story1 S 3 2 1 0 0 0 0

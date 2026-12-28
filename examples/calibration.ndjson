@@ -1,0 +1,9 @@
+{"context":"toy","scheduler":"pinned","request_index":1,"baseline_run":"a0","candidate_run":"b0","predicted_us":2,"observed_us":1.7}
+{"context":"toy","scheduler":"pinned","request_index":1,"baseline_run":"a1","candidate_run":"b1","predicted_us":2,"observed_us":2.3}
+{"context":"toy","scheduler":"pinned","request_index":1,"baseline_run":"a2","candidate_run":"b2","predicted_us":2,"observed_us":1.4}
+{"context":"toy","scheduler":"pinned","request_index":1,"baseline_run":"a3","candidate_run":"b3","predicted_us":2,"observed_us":2.1}
+{"context":"toy","scheduler":"pinned","request_index":1,"baseline_run":"a4","candidate_run":"b4","predicted_us":2,"observed_us":2.0}
+{"context":"toy","scheduler":"pinned","request_index":1,"baseline_run":"a5","candidate_run":"b5","predicted_us":2,"observed_us":1.8}
+{"context":"toy","scheduler":"pinned","request_index":1,"baseline_run":"a6","candidate_run":"b6","predicted_us":2,"observed_us":1.6}
+{"context":"toy","scheduler":"pinned","request_index":1,"baseline_run":"a7","candidate_run":"b7","predicted_us":2,"observed_us":2.4}
+{"context":"toy","scheduler":"pinned","request_index":1,"baseline_run":"a8","candidate_run":"b8","predicted_us":2,"observed_us":2.5}

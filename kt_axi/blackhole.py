@@ -35,6 +35,7 @@ def _scan(lines, device, risc, zone, limit, per_core, core=None, on_pair=None):
         header = next(reader, [])
         if tuple(header[:12]) != COLUMNS:
             raise ValueError("expected profile_log_device.csv event columns")
+        source_col = header.index("source file") if on_pair and "source file" in header else None
         for row in reader:
             if not row:
                 continue
@@ -65,7 +66,7 @@ def _scan(lines, device, risc, zone, limit, per_core, core=None, on_pair=None):
             if elapsed < 0:
                 raise ValueError(f"negative zone duration at line {reader.line_num + 1}")
             if on_pair is not None:
-                on_pair(key, tick - elapsed, tick)
+                on_pair(key, tick - elapsed, tick, row[source_col] if source_col is not None else "")
             group = chip, processor, name or f"timer-{timer}"
             if per_core:
                 group += (x, y)

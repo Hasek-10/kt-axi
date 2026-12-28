@@ -62,3 +62,7 @@ The release wheel replayed the four-field projection (run, part, us, eq) with th
 | 16 | Shared | 235 | 369 | 235 | 51.82 | 1,036.18 |
 | 68 | Shared | 778 | 1,307 | 778 | 192.86 | 3,867.73 |
 | 680 | Shared | 11,406 | 12,699 | 11,406 | 1,826.28 | 44,831.96 |
+
+## Accelerator timing and calibration
+
+See the [four-chip validation](accelerator.md) for real dispatch correlation, host affinity and independent process calibration.

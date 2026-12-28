@@ -6,7 +6,9 @@ A small Python toolkit for kernel benchmarks. Summarize noisy logs, serialize tr
 
 Python 3.10 or newer on Linux. The default installation has no runtime dependencies. No accelerator required to analyze existing logs.
 
-[Offline analysis in 1.0.0rc1](ANALYSIS.md) covers measured decode widths, experiment history, trace replay, roofline estimates, cross-library joins and cached profiler queries.
+[Offline analysis in 1.0.0](ANALYSIS.md) covers policy comparisons, request costs, memory pressure, calibrated simulation intervals, runtime instrumentation, measured decode widths, experiment history, trace replay, roofline estimates, cross-library joins and cached profiler queries.
+
+[Four-chip Blackhole validation](benchmarks/tenstorrent/accelerator.md) covers Forge-to-Metal correlation, host contention and independent calibration with six held-out pairs.
 
 ## Large tables in v0.7
 

@@ -5,6 +5,7 @@ import json
 import os
 from pathlib import Path
 import re
+import sqlite3
 import sys
 
 from . import trace, analysis_cli
@@ -199,7 +200,7 @@ def main():
                           description=__doc__, help="kt --help")
         else:
             result = execute(args)
-        code = int(bool(result["flagged"])) if args.action == "tt-regress" else int(result.get("failed", False))
+        code = int(bool(result["flagged"])) if args.action == "tt-regress" else int(bool(result.get("failed", False)))
         if args.action == "tt-significance":
             code = {"regression": 1, "insufficient_pairs": 3, "not_detected": 0}[result["status"]]
         if as_json:
@@ -212,7 +213,7 @@ def main():
             text = compact(summary(result), args.format)
         else:
             text = render(summary(result))
-    except (ValueError, OSError, KeyError, TypeError, OverflowError, re.error) as exc:
+    except (sqlite3.Error, ValueError, OSError, KeyError, TypeError, OverflowError, re.error) as exc:
         error = dict(error=str(exc), help="kt --help")
         text = json.dumps(error, separators=(",", ":")) if as_json else render(error)
         code = 2

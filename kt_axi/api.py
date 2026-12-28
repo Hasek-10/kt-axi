@@ -5,6 +5,11 @@ import re
 from collections import Counter, deque
 
 from .experiments import decode, history, record, fingerprint, resident_runs
+from .scenario import check_direction, forecast
+from .policy import policies
+from .pressure import memory_pressure
+from .instrument import DispatchRecorder
+from .provenance import lowering
 from .optimization import optimize
 from .handoff import handoff
 from .profile_cache import CachedProfile
@@ -14,7 +19,33 @@ from .inference import calibrate, profile_sample, significance
 from .ttmetal import ops
 from .ttlab import stages
 
-__all__ = ["CachedProfile", "decode", "history", "record", "fingerprint", "resident_runs", "optimize", "handoff", "Ledger", "calibrate", "profile_sample", "significance", "regressions", "compare_profiles", "hotspots", "ops", "results", "stages", "zones"]
+__all__ = [
+    "DispatchRecorder",
+    "forecast",
+    "policies",
+    "memory_pressure",
+    "CachedProfile",
+    "Ledger",
+    "calibrate",
+    "check_direction",
+    "compare_profiles",
+    "decode",
+    "fingerprint",
+    "handoff",
+    "history",
+    "hotspots",
+    "lowering",
+    "ops",
+    "optimize",
+    "profile_sample",
+    "record",
+    "regressions",
+    "resident_runs",
+    "results",
+    "significance",
+    "stages",
+    "zones",
+]
 
 
 def results(db, *, run=None, part=None, failed=False, limit=8, fields=None,

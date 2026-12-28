@@ -4,6 +4,7 @@ import hashlib
 import json
 import math
 from .ledger import checked_id
+from .history_index import index, indexed_runs
 
 CONTEXT = ("workload", "build", "hardware", "model", "config")
 IDENTITY = (*CONTEXT, "fixture", "kernel", "width")
@@ -86,6 +87,8 @@ def normalize(raw):
 def resident_runs(data, *, trial, build, hardware, model, config, verified=False):
     """Import VERIFY271-style pooled summaries. Verification is external."""
     for fixture, modes in data.items():
+        if any("first" in r or "second" in r for r in modes.values()):
+            raise ValueError("history policies require --policy-archive")
         base = modes["G"]
         for mode in ("G", "2", "3", "4"):
             x = modes[mode]
@@ -118,7 +121,7 @@ def resident_runs(data, *, trial, build, hardware, model, config, verified=False
             )
 
 
-def decode(records, op="widths", *, by="workload"):
+def decode(records, op="widths", *, by="workload", conditional=False):
     if op not in ("widths", "recommend", "acceptance", "efficiency"):
         raise ValueError("unknown decode operation")
     if by not in ("workload", "fixture") and not (
@@ -184,13 +187,15 @@ def decode(records, op="widths", *, by="workload"):
                 prefixes = [p for r in runs for p in r["prefixes"]]
                 for pos in range(1, w):
                     hit = sum(p >= pos for p in prefixes)
+                    denom = sum(p >= pos - 1 for p in prefixes) if conditional else g
                     rows.append(
                         dict(
                             **label,
                             position=pos,
+                            eligible=denom,
                             accepted=hit,
                             groups=g,
-                            rate=round(hit / g, 6),
+                            rate=round(hit / denom, 6) if denom else None,
                             rejected_here=sum(p == pos - 1 for p in prefixes),
                         )
                     )
@@ -237,13 +242,12 @@ def decode(records, op="widths", *, by="workload"):
 
 def record(db, raw):
     item = normalize(raw)
-    with db.lock():
-        for r in db.records("experiments"):
-            if r["run"] == item["run"] or (r["fingerprint"], r["trial"]) == (
-                item["fingerprint"],
-                item["trial"],
-            ):
-                raise ValueError("duplicate experiment trial")
+    with index(db) as (con, _):
+        if con.execute(
+            "SELECT 1 FROM items WHERE run=? OR (fingerprint=? AND trial=?)",
+            (item["run"], item["fingerprint"], item["trial"]),
+        ).fetchone():
+            raise ValueError("duplicate experiment trial")
         db.append("experiments", item)
     return dict(run=item["run"], fingerprint=item["fingerprint"], reason=item["reason"])
 
@@ -261,8 +265,13 @@ def history(
 ):
     if limit < 1 or metric not in ("committed_tok_s", "elapsed_us"):
         raise ValueError("invalid limit or metric")
-    with db.lock():
-        runs = list(db.records("experiments"))
+    result = indexed_runs(db, op, query, kernel, build, limit, metric)
+    if op == "index":
+        return result
+    if op == "compare":
+        runs = result
+    else:
+        count, rows = result
     if op == "compare":
         a, b = [next((r for r in runs if r["run"] == i), None) for i in query]
         if not a or not b:
@@ -289,31 +298,8 @@ def history(
         raise ValueError("unknown history operation")
     if op == "similar" and not build:
         raise ValueError("provide build")
-    rows = [
-        r
-        for r in runs
-        if (not kernel or kernel == r["kernel"])
-        and (not build or build == r["build"])
-        and (op != "rejected" or r["reason"])
-        and query.casefold()
-        in " ".join(str(r[k]) for k in (*IDENTITY, "run", "reason")).casefold()
-    ]
-    rows.reverse()
-    if op == "best":
-        best = {}
-        for r in rows:
-            if r["reason"]:
-                continue
-            key = fingerprint(r, (*CONTEXT, "fixture", "reference", "tokens"))
-            if key not in best or (
-                r[metric] > best[key][metric]
-                if metric == "committed_tok_s"
-                else r[metric] < best[key][metric]
-            ):
-                best[key] = r
-        rows = list(best.values())
     return dict(
-        count=len(rows),
+        count=count,
         experiments=[
             {
                 k: r[k]

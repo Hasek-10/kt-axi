@@ -28,6 +28,8 @@ def register(commands):
         if op in ("capture", "timeline"):
             p.add_argument("-o", "--output", required=True, type=Path, help="new file")
         if op == "capture":
+            p.add_argument("--run-id",help="preserve Blackhole dispatch keys for this run")
+            p.add_argument("--zone-prefix")
             p.add_argument("--input", choices=["jsonl", "blackhole"],default="jsonl")
         if op == "timeline":
             p.add_argument("--format", choices=["perfetto"], default="perfetto")
@@ -105,11 +107,15 @@ def read(path, args):
         if getattr(args,"input",None) == "blackhole":
             if not args.rows or not args.fixture or args.group is not None:
                 raise ValueError("Blackhole import needs --rows and --fixture, no --group")
-            groups = {(g["fixture"],0):(g,graph(g)) for g in blackhole_groups(stream,args.rows,args.fixture)}
+            captures = blackhole_groups(stream, args.rows, args.fixture,
+                                         getattr(args, "run_id", None), getattr(args, "zone_prefix", None))
+            groups = {(g["fixture"],0):(g,graph(g)) for g in captures}
             chips = {g["spans"][0]["chip"] for g,_ in groups.values()}
             if not groups or args.chips!="all" and set(args.chips.split(","))!=chips:
                 raise ValueError("empty or incomplete Blackhole export")
             return groups
+        if getattr(args,"run_id",None) or getattr(args,"zone_prefix",None):
+            raise ValueError("run-id and zone-prefix require Blackhole input")
         for i,line in enumerate(stream,1):
             try:
                 raw = json.loads(line)

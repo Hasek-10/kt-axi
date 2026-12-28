@@ -117,18 +117,18 @@ def align(spans, errors):
     return relative
 
 
-def blackhole_groups(stream, rows, fixture):
+def blackhole_groups(stream, rows, fixture, run=None, zone=None):
     """One local clock domain per chip. Use exclusive innermost zone coverage."""
     from .blackhole import _scan
     from collections import defaultdict
     events = defaultdict(list)
 
-    def observe(key, start, end):
+    def observe(key, start, end, source):
         chip, x, y, risc, timer, host, trace, replay, name = key
         if end > start:
-            events[chip].append((start,-end,f"{x},{y}/{risc}",name or "timer-"+timer))
+            events[chip].append((start,-end,f"{x},{y}/{risc}",name or "timer-"+timer,host,trace,replay,source.rsplit("/",1)[-1]))
 
-    info,_ = _scan(stream,None,None,None,1,True,on_pair=observe)
+    info,_ = _scan(stream,None,None,zone,1,True,on_pair=observe)
     if info["unmatched_starts"] or info["unmatched_ends"]:
         raise ValueError("incomplete device zones")
     for chip, data in sorted(events.items()):
@@ -138,11 +138,11 @@ def blackhole_groups(stream, rows, fixture):
         def emit(lane, right):
             if not stacks[lane]:
                 return
-            name, left, end = stacks[lane][-1]
+            name, left, end, labels = stacks[lane][-1]
             if right > left:
                 spans.append(dict(id=str(len(spans)),chip=chip,core=lane,layer=-1,stage=name,
                                   kind="boundary",start=(left-origin)/info["mhz"],
-                                  end=(right-origin)/info["mhz"]))
+                                  end=(right-origin)/info["mhz"],**labels))
             stacks[lane][-1][1] = right
 
         def pop(lane):
@@ -152,15 +152,19 @@ def blackhole_groups(stream, rows, fixture):
             if stacks[lane]:
                 stacks[lane][-1][1] = end
 
-        for start, negative, lane, name in sorted(data):
+        for start, negative, lane, name, host, trace, replay, source in sorted(data):
             stack = stacks[lane]
             while stack and stack[-1][2] <= start:
                 pop(lane)
             if stack and stack[-1][2] < -negative:
                 raise ValueError("crossing RISC zones")
             emit(lane,start)
-            stack.append([name,start,-negative])
+            labels={}
+            if run:
+                labels=dict(host_id=host,trace_id=trace or "-",replay_id=replay or "-")
+                if source:labels["kernel"]=source
+            stack.append([name,start,-negative,labels])
         for lane in stacks:
             while stacks[lane]:
                 pop(lane)
-        yield dict(fixture=fixture+"/chip-"+chip,group=0,rows=rows,spans=spans,source="blackhole-local")
+        yield dict(fixture=fixture+"/chip-"+chip,group=0,rows=rows,spans=spans,source="blackhole-local",**({"run":run} if run else {}))

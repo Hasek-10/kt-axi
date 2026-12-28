@@ -3,6 +3,8 @@ import json
 from collections import defaultdict
 from pathlib import Path
 from types import SimpleNamespace
+from .scenario import scenario, check_direction, forecast
+from .provenance import provenance, read_records
 from .trace import read, finish, durations, number
 
 TAGS = ("runtime", "forge_op", "ttnn_op", "kernel", "collective")
@@ -51,18 +53,31 @@ def optimize(
     fixture=None,
     group=None,
     annotations=(),
+    changes=None,
+    paired_savings_us=None,
+    calibration=None,
+    context=None,
+    scheduler=None,
+    cold=None,
+    coverage=0.9,
+    horizon=1,
+    compiler=None,
+    dispatch=None,
 ):
     groups = read(
         Path(path),
         SimpleNamespace(chips="all", fixture=fixture, group=group, rows=None),
     )
     if annotations:
+        if compiler is not None or dispatch is not None:
+            raise ValueError("use native span identifiers for dispatch correlation")
         annotate(groups, annotations)
     if limit < 1:
         raise ValueError("positive limit required")
     if op not in (
         "opportunities",
         "simulate",
+        "scenario",
         "bottlenecks",
         "imbalance",
         "correlate",
@@ -71,7 +86,11 @@ def optimize(
         raise ValueError("unknown optimization")
     replay = op in ("opportunities", "simulate", "bottlenecks")
     meta = dict(groups=len(groups))
-    if replay or op == "imbalance":
+    if compiler is not None or dispatch is not None:
+        if op != "correlate" or not compiler or not dispatch:
+            raise ValueError("correlation needs compiler and dispatch files together")
+        meta.update(provenance(groups, compiler, dispatch))
+    if replay or op in ("imbalance", "scenario"):
         groups = {
             k: v for k, v in groups.items() if v[0].get("source") != "host-bracket-only"
         }
@@ -89,6 +108,32 @@ def optimize(
             else None,
             unknown_clock_bounds=bounds.count(None),
         )
+    if op == "scenario":
+        if isinstance(changes, (str, Path)):
+            changes = json.loads(Path(changes).read_text())
+        report = scenario(groups, changes, limit)
+        if calibration is not None:
+            if paired_savings_us is not None:
+                raise ValueError("choose one calibration source")
+            if isinstance(calibration, (str, Path)):
+                calibration = read_records(calibration)
+            report.update(
+                forecast(
+                    report["saved_us"],
+                    calibration,
+                    context=context,
+                    scheduler=scheduler,
+                    cold=cold,
+                    coverage=coverage,
+                    horizon=horizon,
+                )
+            )
+        elif paired_savings_us is not None:
+            report.update(check_direction(report["saved_us"], paired_savings_us))
+        else:
+            report["direction_check"] = "uncalibrated"
+        report.setdefault("decision", "abstain")
+        return dict(**meta, **report)
     rows = []
     if replay:
         by = by or "stage"
